@@ -1,0 +1,19 @@
+# -*- coding: utf-8 -*-
+"""يشغّل كل الاختبارات ويرجع كود خروج واحد."""
+import os, subprocess, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+tests = ["smoke_import.py", "check_names.py", "test_base_engines.py", "test_openings.py",
+         "test_finishes_areas.py", "test_billing.py", "test_bbs_fab.py", "test_rev_docs.py",
+         "test_data_billing.py", "test_custom.py", "test_cutting.py"]
+fails = []
+for t in tests:
+    r = subprocess.run([sys.executable, os.path.join(HERE, t)], capture_output=True, text=True)
+    last = [l for l in r.stdout.strip().splitlines() if l.strip()]
+    tail = last[-1] if last else "(no output)"
+    print("%-24s %s  %s" % (t, "OK  " if r.returncode == 0 else "FAIL", tail))
+    if r.returncode != 0:
+        fails.append(t)
+        print(r.stdout[-1200:])
+        print(r.stderr[-600:])
+print("\n%d/%d ملفات اختبار ناجحة" % (len(tests) - len(fails), len(tests)))
+sys.exit(1 if fails else 0)

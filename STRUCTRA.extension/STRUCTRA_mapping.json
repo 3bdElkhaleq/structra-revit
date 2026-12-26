@@ -1,0 +1,101 @@
+{
+  "contract_qty": [
+    "الكمية المتعاقد",
+    "الكمية التعاقدية",
+    "كمية العقد",
+    "الكمية",
+    "Contract Qty",
+    "Contract Quantity",
+    "Contract",
+    "BOQ Qty"
+  ],
+  "deductions": [
+    "الخصومات",
+    "خصومات",
+    "خصم",
+    "Deductions",
+    "Deduction",
+    "Deduct"
+  ],
+  "executed_qty": [
+    "المنفذ",
+    "الكمية المنفذة",
+    "اجمالي المنفذ",
+    "إجمالي المنفذ",
+    "المنفذ حتى تاريخه",
+    "Executed Qty",
+    "Executed",
+    "Total Executed",
+    "Executed to Date"
+  ],
+  "item": [
+    "البند",
+    "بند",
+    "اسم البند",
+    "الوصف",
+    "وصف البند",
+    "رقم البند",
+    "Item",
+    "Item No",
+    "Item Description",
+    "Description",
+    "BOQ Item"
+  ],
+  "month_qty": [
+    "هذا الشهر",
+    "كمية الشهر",
+    "الشهر",
+    "This Month",
+    "Month Qty",
+    "Current Qty"
+  ],
+  "notes": [
+    "ملاحظات",
+    "ملاحظة",
+    "Notes",
+    "Remarks",
+    "Comment"
+  ],
+  "previous_qty": [
+    "منفذ سابقا",
+    "منفذ سابقاً",
+    "السابق",
+    "كمية سابقة",
+    "المنفذ سابقا",
+    "Previous",
+    "Previous Qty",
+    "Previously Executed"
+  ],
+  "rate": [
+    "الفئة",
+    "السعر",
+    "سعر الوحدة",
+    "فئة الوحدة",
+    "Rate",
+    "Unit Rate",
+    "Price",
+    "Unit Price"
+  ],
+  "retention": [
+    "المحتجز",
+    "المحتجزات",
+    "محتجز",
+    "Retention",
+    "Retention Amount"
+  ],
+  "subcontractor": [
+    "مقاول الباطن",
+    "المقاول",
+    "اسم المقاول",
+    "Subcontractor",
+    "Sub",
+    "Vendor"
+  ],
+  "unit": [
+    "الوحدة",
+    "وحدة",
+    "Unit",
+    "UOM",
+    "Unit of Measure"
+  ]
+}
