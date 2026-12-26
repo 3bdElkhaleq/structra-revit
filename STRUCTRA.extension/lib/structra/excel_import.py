@@ -210,7 +210,8 @@ def run_import(doc, uidoc, path, mapping_override=None, execute=True):
                 results.append((item["row"], item["engine"], item["mark"],
                                 u"تم" if okk else u"تم مع تحذيرات", u""))
             except Exception as ex:
-                results.append((item["row"], item["engine"], item["mark"], u"فشل", u"%s" % (ex,)))
+                results.append((item["row"], item["engine"], item["mark"], u"فشل",
+                                u"%s: %s" % (type(ex).__name__, ex)))
 
     if results:
         lines.append(u"## نتيجة التنفيذ")

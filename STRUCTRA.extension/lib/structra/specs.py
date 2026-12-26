@@ -323,7 +323,21 @@ CUTTING = [
     {"key": "export_folder", "label": u"مجلد تصدير CSV", "kind": "text", "default": u""},
 ]
 
+SHOP_DRAWING = [
+    {"key": "scale", "label": u"المقياس 1:", "kind": "number", "default": 50,
+     "hint": u"50 أو 25 أو 100"},
+    {"key": "sheet_size", "label": u"مقاس الشيت", "kind": "combo",
+     "options": [u"A1", u"A3"], "default": u"A1"},
+    {"key": "sheet_prefix", "label": u"بادئة رقم اللوحة", "kind": "text", "default": u"SHD-"},
+    {"key": "start_no", "label": u"يبدأ من", "kind": "number", "default": 1},
+    {"key": "revision", "label": u"المراجعة", "kind": "text", "default": u"0"},
+    {"key": "date", "label": u"التاريخ", "kind": "text", "default": u""},
+    {"key": "export_folder", "label": u"مجلد PDF", "kind": "text", "default": u""},
+    {"key": "export_pdf", "label": u"تصدير PDF", "kind": "bool", "default": False},
+]
+
 ALL.update({
+    "shop_drawing": SHOP_DRAWING,
     "cutting_plan": CUTTING,
     "openings_proj": OPENINGS_PROJ, "finishes": FINISHES, "areas_sched": AREAS,
     "bbs_fab": BBS_FAB, "certificate": CERTIFICATE, "contract_exec": CONTRACT_EXEC,

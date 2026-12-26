@@ -133,3 +133,86 @@ def bind_params(doc, names=None):
             if e.LookupParameter(n) is None:
                 e._p(n, None)
     return doc
+
+
+from Autodesk.Revit.DB import Element as _El
+
+
+class BoxEl(_El):
+    """عنصر ببوكس محدد (قاعدة/سلم) للاختبار."""
+    def __init__(self, name="El", bic=None, size=(1.6, 1.6, 0.4), at=(0, 0, 0),
+                 level=None, doc=None, type_name=u"", cat_name=u""):
+        _El.__init__(self, name, "Structural", doc)
+        self._bic = bic
+        self._size = size
+        self._at = at
+        if level is not None:
+            self.LevelId = level.Id
+        self._rebars = []
+        self._type_name = type_name
+        self._type_el = None
+        if cat_name:
+            from Autodesk.Revit.DB import Category
+            self.Category = Category(cat_name, bic)
+
+    def get_BoundingBox(self, view=None):
+        from Autodesk.Revit.DB import BoundingBoxXYZ, XYZ
+        bb = BoundingBoxXYZ()
+        x, y, z = self._at
+        w, d, h = self._size
+        bb.Min = XYZ(x, y, z)
+        bb.Max = XYZ(x + w, y + d, z + h)
+        return bb
+
+    def GetTypeId(self):
+        return self._type_el.Id if self._type_el is not None else ElementId(0)
+
+
+def build_shd():
+    """مشروع فيه قاعدة وسلم بحديد — للوحة الشوب دروينج."""
+    from Autodesk.Revit.DB import (ElementId, BuiltInCategory, Rebar, RebarBarType)
+    doc = bind_params(build())
+    gf = [e for e in doc._elements if e.__class__.__name__ == "Level"][0]
+    bt = RebarBarType("T16", doc)
+    doc.Add(bt)
+
+    from Autodesk.Revit.DB import Element as _E
+    t_foot = _E("Isolated Footing 160x160x40", "Types", doc)
+    doc.Add(t_foot)
+    footing = BoxEl("F1", BuiltInCategory.OST_StructuralFoundation,
+                    (1.6 / 0.3048, 1.6 / 0.3048, 0.4 / 0.3048), (0, 0, -1.5 / 0.3048), gf, doc,
+                    type_name=u"Isolated Footing", cat_name=u"Structural Foundations")
+    footing._type_el = t_foot
+    footing._p("Mark", "F1")
+    doc.Add(footing)
+    for i in range(11):
+        rb = Rebar("F1", bt, 1.5, doc)
+        rb._p("Comments", "STRUCTRA-%d" % (900 + i))
+        rb._p("Mark", "F1")
+        rb._p("Bar Diameter", 16 / 304.8)
+        rb._p("Spacing", 150 / 304.8)
+        rb._p("Quantity", 11)
+        rb._bic = BuiltInCategory.OST_Rebar
+        doc.Add(rb)
+        footing._rebars.append(rb)
+
+    t_st = _E("Stairs 120", "Types", doc)
+    doc.Add(t_st)
+    stairs = BoxEl("ST1", BuiltInCategory.OST_Stairs,
+                   (1.2 / 0.3048, 3.6 / 0.3048, 3.0 / 0.3048), (0, 0, 0), gf, doc,
+                   type_name=u"Stairs", cat_name=u"Stairs")
+    stairs._type_el = t_st
+    stairs._p("Mark", "ST1")
+    doc.Add(stairs)
+    for i in range(9):
+        rb = Rebar("ST1", bt, 3.6, doc)
+        rb._p("Comments", "STRUCTRA-%d" % (950 + i))
+        rb._p("Mark", "ST1")
+        rb._p("Bar Diameter", 12 / 304.8)
+        rb._p("Spacing", 200 / 304.8)
+        rb._p("Quantity", 9)
+        rb._bic = BuiltInCategory.OST_Rebar
+        doc.Add(rb)
+        stairs._rebars.append(rb)
+    bind_params(doc)
+    return doc, [footing, stairs]

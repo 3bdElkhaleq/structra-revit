@@ -502,9 +502,12 @@ def table(rows, headers):
     if not rows:
         return u"(فاضي)"
     all_rows = [headers] + rows
+    ncol = max([len(headers)] + [len(r) for r in all_rows])
+    all_rows = [[_s(c) for c in (list(r) + [u""] * (ncol - len(r)))] for r in all_rows]
+    headers = list(headers) + [u""] * (ncol - len(headers))
     w = []
-    for i in range(len(headers)):
-        w.append(max([len(_s(r[i])) for r in all_rows]))
+    for i in range(ncol):
+        w.append(max([len(r[i]) for r in all_rows] + [len(_s(headers[i]))]))
     lines = []
     for idx, r in enumerate(all_rows):
         cells = []

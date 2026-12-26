@@ -50,6 +50,13 @@ class XYZ(object):
 class Transform(object):
     def __init__(self):
         self.Origin = XYZ()
+        self.BasisX = XYZ(1, 0, 0)
+        self.BasisY = XYZ(0, 1, 0)
+        self.BasisZ = XYZ(0, 0, 1)
+
+    @staticmethod
+    def _identity():
+        return Transform()
 
     @staticmethod
     def CreateTranslation(v):
@@ -416,6 +423,9 @@ class FamilyInstance(Element):
 
     def get_Geometry(self, options=None):
         return None
+
+
+Transform.Identity = Transform()
 
 
 class _Loc(object):
@@ -1197,6 +1207,7 @@ _PREDEFINED = [
     "ProjectLocation", "SiteLocation", "WeatherStation", "SunAndShadowSettings",
     "DisplayUnitType", "FormatOptions", "Units", "UnitSystem", "DimensionType",
     "Revision", "RevisionCloud", "RevisionSettings", "ExportUtils",
+    "IndependentTag", "Reference", "TagMode", "TagOrientation",
 ]
 for _n in _PREDEFINED:
     if _n not in globals():
@@ -1292,3 +1303,32 @@ class ExportUtils(object):
     def GetExportId(doc, element_id):
         i = ElementId(element_id).IntegerValue
         return _Guid("3xAbc%08d-0000-4000-8000-000000000000" % (i % 100000000))
+
+
+class Reference(object):
+    def __init__(self, el=None):
+        self.ElementId = ElementId(getattr(el, "Id", 0) if el is not None else 0)
+        self.Element = el
+
+
+class TagMode(object):
+    TM_ADDBY_CATEGORY = "TM_ADDBY_CATEGORY"
+    TM_ADDBY_MATERIAL = "TM_ADDBY_MATERIAL"
+
+
+class TagOrientation(object):
+    Horizontal = "Horizontal"
+    Vertical = "Vertical"
+    AnyModelDirection = "AnyModelDirection"
+
+
+class IndependentTag(Element):
+    def __init__(self, name="Tag", doc=None):
+        Element.__init__(self, name, "Tags", doc)
+        self.TaggedLocalElementId = ElementId(0)
+
+    @staticmethod
+    def Create(doc, *args):
+        t = IndependentTag("Tag", doc)
+        doc.Created.append(("tag", t))
+        return t

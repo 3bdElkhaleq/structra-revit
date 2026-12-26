@@ -66,45 +66,69 @@ def ask(title, fields, note=u"", ok_text=u"تنفيذ", cancel_text=u"إلغاء
         from System.Windows.Forms import (Form, Label, TextBox, ComboBox, CheckBox, Button,
                                           DialogResult, FormBorderStyle, FormStartPosition,
                                           AutoScaleMode, RightToLeft, MessageBox,
-                                          MessageBoxButtons, MessageBoxIcon)
+                                          MessageBoxButtons, MessageBoxIcon, ComboBoxStyle)
         from System.Drawing import Point, Size
     except Exception:
         # مش في ريفيت (اختبار): نرجّع القيم الافتراضية
         vals, errs = parse_values(fields, _defaults(fields))
         return vals, errs
 
+    def _set(obj, name, value, alt=None):
+        """يعيّن خاصية على كنترول بأمان.
+
+        بعض خصائص ويندوز فورمز بتاخد enum مش رقم (ComboBoxStyle مثلاً)، وبعض
+        إصدارات بايثون في ريفيت بترفض الرقم وترمي TypeError. بنجرب الـenum الأول،
+        وبعدين الرقم لو موجود، وبعدين نتخطى — من غير ما الفورم كله يقع.
+        """
+        try:
+            setattr(obj, name, value)
+            return True
+        except Exception:
+            pass
+        if alt is not None:
+            try:
+                setattr(obj, name, alt)
+                return True
+            except Exception:
+                pass
+        return False
+
     form = Form()
-    form.Text = title
-    form.Width = 470
-    form.RightToLeft = RightToLeft.Yes
-    form.RightToLeftLayout = True
-    form.FormBorderStyle = FormBorderStyle.FixedDialog
-    form.StartPosition = FormStartPosition.CenterScreen
-    form.MaximizeBox = False
-    form.MinimizeBox = False
-    form.AutoScaleMode = AutoScaleMode.Font
+    _set(form, "Text", title)
+    _set(form, "Width", 470)
+    _set(form, "RightToLeft", RightToLeft.Yes)
+    _set(form, "RightToLeftLayout", True)
+    _set(form, "FormBorderStyle", FormBorderStyle.FixedDialog)
+    _set(form, "StartPosition", FormStartPosition.CenterScreen)
+    _set(form, "MaximizeBox", False)
+    _set(form, "MinimizeBox", False)
+    _set(form, "AutoScaleMode", AutoScaleMode.Font)
 
     y = 12
     if note:
         lbl = Label()
-        lbl.Text = note
-        lbl.Location = Point(12, y)
-        lbl.Size = Size(430, 40)
+        _set(lbl, "Text", note)
+        _set(lbl, "Location", Point(12, y))
+        _set(lbl, "Size", Size(430, 40))
         form.Controls.Add(lbl)
         y += 44
 
     controls = {}
     for f in fields:
         lbl = Label()
-        lbl.Text = f.get("label") or f.get("key")
-        lbl.Location = Point(12, y + 3)
-        lbl.Size = Size(200, 20)
+        _set(lbl, "Text", f.get("label") or f.get("key"))
+        _set(lbl, "Location", Point(12, y + 3))
+        _set(lbl, "Size", Size(200, 20))
         form.Controls.Add(lbl)
 
         kind = f.get("kind", "text")
         if kind == "combo":
             c = ComboBox()
-            c.DropDownStyle = 2  # DropDownList
+            # DropDownList = قايمة مقفولة. لازم الـenum نفسه مش رقمه:
+            # الرقم بيشتغل في IronPython بس، وبيرمي TypeError في CPython3.
+            if not _set(c, "DropDownStyle", ComboBoxStyle.DropDownList, 2):
+                # آخر حل: نسيبها قايمة مفتوحة بدل ما الفورم يقع
+                _set(c, "IsEditable", False)
             for opt in (f.get("options") or []):
                 c.Items.Add(u"%s" % (opt,))
             d = f.get("default")
@@ -113,54 +137,54 @@ def ask(title, fields, note=u"", ok_text=u"تنفيذ", cancel_text=u"إلغاء
                     c.SelectedItem = u"%s" % (d,)
                 except Exception:
                     pass
-            c.Location = Point(220, y)
-            c.Size = Size(220, 22)
+            _set(c, "Location", Point(220, y))
+            _set(c, "Size", Size(220, 22))
         elif kind == "bool":
             c = CheckBox()
             c.Checked = bool(f.get("default"))
-            c.Location = Point(220, y)
-            c.Size = Size(220, 22)
+            _set(c, "Location", Point(220, y))
+            _set(c, "Size", Size(220, 22))
         else:
             c = TextBox()
             d = f.get("default")
-            c.Text = u"" if d is None else u"%s" % (d,)
-            c.Location = Point(220, y)
-            c.Size = Size(150, 22)
+            _set(c, "Text", u"" if d is None else u"%s" % (d,))
+            _set(c, "Location", Point(220, y))
+            _set(c, "Size", Size(150, 22))
             if f.get("unit"):
                 ul = Label()
-                ul.Text = f.get("unit")
-                ul.Location = Point(375, y + 3)
-                ul.Size = Size(60, 20)
+                _set(ul, "Text", f.get("unit"))
+                _set(ul, "Location", Point(375, y + 3))
+                _set(ul, "Size", Size(60, 20))
                 form.Controls.Add(ul)
         form.Controls.Add(c)
         controls[f.get("key")] = c
         if f.get("hint"):
             h = Label()
-            h.Text = f.get("hint")
-            h.Location = Point(220, y + 23)
-            h.Size = Size(220, 18)
+            _set(h, "Text", f.get("hint"))
+            _set(h, "Location", Point(220, y + 23))
+            _set(h, "Size", Size(220, 18))
             form.Controls.Add(h)
             y += 42
         else:
             y += 30
 
     btn_ok = Button()
-    btn_ok.Text = ok_text
-    btn_ok.Location = Point(240, y + 10)
-    btn_ok.Size = Size(90, 28)
-    btn_ok.DialogResult = DialogResult.OK
+    _set(btn_ok, "Text", ok_text)
+    _set(btn_ok, "Location", Point(240, y + 10))
+    _set(btn_ok, "Size", Size(90, 28))
+    _set(btn_ok, "DialogResult", DialogResult.OK)
     form.Controls.Add(btn_ok)
 
     btn_no = Button()
-    btn_no.Text = cancel_text
-    btn_no.Location = Point(340, y + 10)
-    btn_no.Size = Size(90, 28)
-    btn_no.DialogResult = DialogResult.Cancel
+    _set(btn_no, "Text", cancel_text)
+    _set(btn_no, "Location", Point(340, y + 10))
+    _set(btn_no, "Size", Size(90, 28))
+    _set(btn_no, "DialogResult", DialogResult.Cancel)
     form.Controls.Add(btn_no)
 
-    form.AcceptButton = btn_ok
-    form.CancelButton = btn_no
-    form.Height = y + 90
+    _set(form, "AcceptButton", btn_ok)
+    _set(form, "CancelButton", btn_no)
+    _set(form, "Height", y + 90)
 
     res = form.ShowDialog()
     if res != DialogResult.OK:
@@ -171,7 +195,16 @@ def ask(title, fields, note=u"", ok_text=u"تنفيذ", cancel_text=u"إلغاء
         c = controls.get(f.get("key"))
         kind = f.get("kind", "text")
         if kind == "combo":
-            raw[f.get("key")] = u"%s" % (c.SelectedItem,) if c.SelectedItem is not None else u""
+            try:
+                sel = c.SelectedItem
+            except Exception:
+                sel = None
+            if sel is None:
+                try:
+                    sel = c.Text
+                except Exception:
+                    sel = None
+            raw[f.get("key")] = u"" if sel is None else u"%s" % (sel,)
         elif kind == "bool":
             raw[f.get("key")] = bool(c.Checked)
         else:

@@ -93,7 +93,17 @@ def run(engine, fields, title, note=u"", needs_selection=True, show_report=True,
     try:
         mod = __import__("structra.elements." + engine, fromlist=[str(engine)])
     except Exception as ex:
-        report.warn(u"مش قادر أحمّل محرك {}: {}".format(engine, ex))
+        import traceback
+        try:
+            import structra as _pkg
+            _lib = getattr(_pkg, "__file__", u"?")
+        except Exception:
+            _lib = u"?"
+        report.warn(
+            u"مش قادر أحمّل محرك «%s».\n"
+            u"المكتبة: %s\n"
+            u"السبب: %s: %s\n\n%s"
+            % (engine, _lib, type(ex).__name__, ex, traceback.format_exc()))
         return None
 
     try:
