@@ -209,6 +209,47 @@ class EndpointRuleSpoof(unittest.TestCase):
     def test_https_public_is_allowed(self):
         self.assertTrue(self.rule(u"https://api.example.com/v1")[0])
 
+    def test_ipv4_mapped_loopback_is_allowed_on_http(self):
+        for ep in (u"http://[::ffff:127.0.0.1]:11434", u"http://[::FFFF:127.0.0.1]:11434",
+                   u"http://[::ffff:7f00:1]:11434", u"http://[::ffff:127.0.0.2]/v1"):
+            allowed, why = self.rule(ep)
+            self.assertTrue(allowed, "%s -> %s" % (ep, why))
+
+    def test_ipv4_mapped_lan_follows_the_ipv4_lan_rule(self):
+        for ep in (u"http://[::ffff:10.1.2.3]:8000", u"http://[::ffff:192.168.1.5]/v1",
+                   u"http://[::ffff:172.20.0.3]/v1"):
+            allowed, why = self.rule(ep)
+            self.assertTrue(allowed, "%s -> %s" % (ep, why))
+
+    def test_ipv4_mapped_public_and_metadata_are_refused_on_http(self):
+        for ep in (u"http://[::ffff:8.8.8.8]/v1", u"http://[::ffff:169.254.169.254]/x",
+                   u"http://[::ffff:a9fe:a9fe]/x", u"http://[::ffff:172.32.0.1]/x"):
+            allowed, why = self.rule(ep)
+            self.assertFalse(allowed, "%s -> %s" % (ep, why))
+
+    def test_ipv4_mapped_unspecified_matches_plain_ipv4_result(self):
+        plain = self.rule(u"http://0.0.0.0:8000")[0]
+        self.assertEqual(self.rule(u"http://[::ffff:0.0.0.0]:8000")[0], plain)
+
+    def test_userinfo_and_suffix_tricks_are_refused_on_http(self):
+        for ep in (u"http://127.0.0.1@evil.com", u"http://127.0.0.1:11434@evil.com",
+                   u"http://127.0.0.1.evil.com:11434", u"http://localhost.evil.com:11434",
+                   u"http://10.evil.com:8000"):
+            allowed, why = self.rule(ep)
+            self.assertFalse(allowed, "%s -> %s" % (ep, why))
+
+    def test_scoped_and_link_local_ipv6_are_refused_on_http(self):
+        for ep in (u"http://[fe80::1%25eth0]:8000", u"http://[fe80::1]/v1",
+                   u"http://[fe80::1%eth0]:8000"):
+            allowed, why = self.rule(ep)
+            self.assertFalse(allowed, "%s -> %s" % (ep, why))
+
+    def test_ipv6_loopback_still_allowed_and_other_ipv6_refused(self):
+        self.assertTrue(self.rule(u"http://[::1]:9000")[0])
+        for ep in (u"http://[::2]/x", u"http://[::]/x", u"http://[2001:db8::1]/x"):
+            allowed, why = self.rule(ep)
+            self.assertFalse(allowed, "%s -> %s" % (ep, why))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

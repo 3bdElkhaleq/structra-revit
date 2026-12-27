@@ -81,6 +81,10 @@ def _is_private_host(host):
     except ValueError:
         return False
     if ip.version == 6:
+        mapped = ip.ipv4_mapped
+        if mapped is not None:
+            # ::ffff:127.0.0.1 و::ffff:7f00:1 = IPv4 عادي متغلّف: بنفحصه بنفس قواعد الـIPv4
+            return _is_private_host(str(mapped))
         return ip == ipaddress.ip_address(u"::1")
     return any(ip in ipaddress.ip_network(n) for n in _LAN_NETS)
 
