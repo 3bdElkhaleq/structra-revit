@@ -4,7 +4,7 @@
 قبل أي ZIP بيشغّل بوابة اللينت (apicheck/lint.py): أي اسم مش معرّف أو اسم
 حر مش موجود في سطح ريفيت 2023 = البيلد بيفشل ومفيش ZIP.
 """
-import io, os, re, subprocess, sys, zipfile
+import io, os, re, shutil, subprocess, sys, tempfile, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SLIM = "--slim" in sys.argv
@@ -59,10 +59,10 @@ for d in dirs:
 if not SLIM:
     items.extend(walk(os.path.join(ROOT, "tests"), "dev/tests"))
     items.extend(walk(os.path.join(ROOT, "apicheck"), "dev/apicheck"))
-files = ("00_ADDIN_README.md", "STRUCTRA_template.xlsx", "LICENSE", "RELEASE_NOTES_v2.2.1.md",
-         "RELEASE_NOTES_v2.4.1.md", "RELEASE_NOTES_v2.4.2.md", "RELEASE_NOTES_v2.4.3.md", "RELEASE_NOTES_v2.4.4.md",
+files = ("00_ADDIN_README.md", "HANDOFF_FOR_OPENCODE.md", "STRUCTRA_template.xlsx", "LICENSE", "RELEASE_NOTES_v2.2.1.md",
+         "RELEASE_NOTES_v2.4.1.md", "RELEASE_NOTES_v2.4.2.md", "RELEASE_NOTES_v2.4.3.md", "RELEASE_NOTES_v2.4.4.md", "RELEASE_NOTES_v2.4.5.md",
          "install_STRUCTRA.py", "install_STRUCTRA.bat") if SLIM else (
-    "00_ADDIN_README.md", "HANDOFF.md", "STRUCTRA_template.xlsx", "LICENSE",
+    "00_ADDIN_README.md", "HANDOFF.md", "HANDOFF_FOR_OPENCODE.md", "STRUCTRA_template.xlsx", "LICENSE",
     "RELEASE_NOTES_v2.2.1.md", "RELEASE_NOTES_v2.4.1.md", "RELEASE_NOTES_v2.4.2.md",
     "install_STRUCTRA.py", "install_STRUCTRA.bat")
 for f in files:
@@ -78,3 +78,73 @@ with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
         else:
             z.write(p, arc)
 print(OUT, os.path.getsize(OUT), "bytes,", len(items), "entries")
+
+
+# ---------------------------------------------------------------------------
+#  بوابة الحزمة: نفك الـZIP في مجلد مؤقت ونتأكد إنه حزمة سليمة تشتغل
+# ---------------------------------------------------------------------------
+def check_package(path):
+    """بيرجع (سليم؟, التفاصيل). بيفك الـZIP ويشغّل البوابة جواه، أو فحص بنيوي للـslim."""
+    tmp = tempfile.mkdtemp(prefix="structra-pkg-")
+    try:
+        with zipfile.ZipFile(path) as z:
+            z.extractall(tmp)
+        root = os.path.join(tmp, ROOTDIR)
+        if not os.path.isdir(root):
+            return False, u"مجلد الجذر '%s' مش موجود جوه الـZIP" % (ROOTDIR,)
+        missing = [d for d in ("STRUCTRA.extension", "PyRebar.extension")
+                   if not os.path.isdir(os.path.join(root, d))]
+        if missing:
+            return False, u"ناقص في الحزمة: %s" % (u"، ".join(missing),)
+        if not os.path.exists(os.path.join(root, "install_STRUCTRA.py")):
+            return False, u"ملف التثبيت مش موجود جوه الحزمة"
+        bad_dirs = []
+        for dp, dn, fn in os.walk(root):
+            for d in dn:
+                if d in ("__pycache__",):
+                    bad_dirs.append(os.path.join(dp, d))
+            for f in fn:
+                if f.endswith((".pyc", ".pyo")):
+                    bad_dirs.append(os.path.join(dp, f))
+        if bad_dirs:
+            return False, u"الحزمة فيها كاش بايثون: %s" % (u"، ".join(bad_dirs[:3]),)
+        runner = None
+        for cand in (os.path.join(root, "tests", "run_all.py"),
+                     os.path.join(root, "dev", "tests", "run_all.py")):
+            if os.path.exists(cand):
+                runner = cand
+                break
+        if runner:
+            r = subprocess.run([sys.executable, runner], capture_output=True, text=True,
+                               cwd=os.path.dirname(runner))
+            tail = (r.stdout or "").strip().splitlines()
+            if r.returncode != 0:
+                return False, u"بوابة الحزمة المفكوكة فشلت:\n" + u"\n".join(tail[-8:]) + (r.stderr or "")[-300:]
+            return True, tail[-1] if tail else u"بوابة الحزمة عدّت"
+        #  حزمة بدون اختبارات (slim): فحص بنيوي + ترجمة كل ملفات بايثون
+        n = 0
+        for dp, dn, fn in os.walk(root):
+            dn[:] = [d for d in dn if d != "__pycache__"]
+            for f in fn:
+                if not f.endswith(".py"):
+                    continue
+                fp = os.path.join(dp, f)
+                try:
+                    compile(open(fp, "rb").read(), fp, "exec")
+                    n += 1
+                except SyntaxError as ex:
+                    return False, u"ملف بايثون مش بيترجم: %s: %s" % (f, ex)
+        return True, u"فحص بنيوي + ترجمة %d ملف بايثون" % (n,)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+okpkg, detail = check_package(OUT)
+print(u"فحص الحزمة: %s — %s" % (u"ناجح" if okpkg else u"فشل", detail))
+if not okpkg:
+    try:
+        os.remove(OUT)
+    except Exception:
+        pass
+    print(u"البيلد اتوقف: الحزمة المفكوكة مش سليمة، والـZIP اتمسح.")
+    sys.exit(1)

@@ -9,7 +9,7 @@ import shutil
 import sys
 import datetime
 
-VERSION = "2.4.3"
+VERSION = "2.4.5"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOG = os.path.join(HERE, "install_log.txt")

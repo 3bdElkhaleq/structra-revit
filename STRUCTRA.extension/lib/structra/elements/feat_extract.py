@@ -57,7 +57,8 @@ def run(doc, uidoc, ov):
                                project=ov.get("project") or u"", period=ov.get("period") or u"",
                                signatures=sigs)
     #  بوابة الإصدار قبل كتابة المستخلص المطبوع: قاعدة خطأ مفتوحة = الملف ماينكتبش (إلا بتجاوز مسجّل)
-    g = feat_model_check.export_gate(doc, u"مستخلص مطبوع", bool(ov.get("override")))
+    from structra.elements.feat_register import _flag
+    g = feat_model_check.export_gate(doc, u"مستخلص مطبوع", _flag(ov.get("override")))
     if g["blocked"]:
         lines.append(g["message"])
         lines.extend(g["summary"])

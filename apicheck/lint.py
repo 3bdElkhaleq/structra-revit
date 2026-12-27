@@ -24,6 +24,7 @@ WORK = os.path.dirname(HERE)
 EXT = os.path.join(WORK, "STRUCTRA.extension")
 MOCK = os.path.join(WORK, "tests", "mock")
 SURFACE = os.path.join(HERE, "surface.json")
+SURFACE_GZ = os.path.join(HERE, "surface.json.gz")
 
 #  أسماء مسموحة دايمًا (builtins + ريفيت + بيئة pyRevit)
 EXTRA = set("""
@@ -52,12 +53,28 @@ def py_files(root):
     return sorted(out)
 
 
-def surface_names():
-    """أسماء الأنواع من سطح ريفيت 2023 الحقيقي + أعضاء الـenums."""
-    names = set()
+def load_surface():
+    """سطح ريفيت 2023: surface.json لو موجود، وإلا surface.json.gz. None = مفيش سطح خالص."""
     try:
-        data = json.load(io.open(SURFACE, encoding="utf-8"))
+        if os.path.exists(SURFACE):
+            return json.load(io.open(SURFACE, encoding="utf-8"))
+        if os.path.exists(SURFACE_GZ):
+            import gzip
+            with gzip.open(SURFACE_GZ, "rb") as fh:
+                return json.loads(fh.read().decode("utf-8"))
     except Exception:
+        return None
+    return None
+
+
+def surface_names():
+    """أسماء الأنواع من سطح ريفيت 2023 الحقيقي + أعضاء الـenums.
+
+    بترجع set فاضية لو مفيش ملف سطح — و main بيفشل البيلد في الحالة دي.
+    """
+    names = set()
+    data = load_surface()
+    if not data:
         return names
     for key in ("revit", "revitui", "wpf", "wpfcore", "windowsbase"):
         for full, info in (data.get(key) or {}).items():
@@ -152,7 +169,13 @@ def main():
             item = {"file": rel, "line": ln, "kind": kind, "message": msg}
             (problems if kind == "fatal" else warnings).append(item)
 
-    allowed = surface_names() | mock_names() | EXTRA | set(dir(builtins))
+    surf = surface_names()
+    if not surf:
+        problems.append({
+            "file": os.path.relpath(SURFACE, WORK), "line": 0, "kind": "fatal",
+            "message": u"ملف سطح ريفيت 2023 مش موجود أو فاضي (surface.json أو surface.json.gz) — "
+                       u"البوابة مش هتعدّي من غيره، وإلا فحص الأسماء بيبقى بلا معنى"})
+    allowed = surf | mock_names() | EXTRA | set(dir(builtins))
     checked = 0
     for p in paths:
         try:

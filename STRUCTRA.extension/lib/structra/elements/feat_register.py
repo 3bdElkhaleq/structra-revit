@@ -7,6 +7,17 @@ from structra.elements import feat_model_check
 from structra import drawing_register
 
 
+def _flag(value):
+    """تحويل صريح لمفتاح منطقي: النص "False"/"0"/"" = لأ، مش True."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        return value.strip().lower() in ("1", "true", "yes", "y", u"نعم", u"أيوة", u"ايوه")
+    return False
+
+
 def _sheets(doc):
     from Autodesk.Revit.DB import FilteredElementCollector, ViewSheet
     out = []
@@ -44,7 +55,7 @@ def run(doc, uidoc, ov):
         lines.append(u"التصدير مطلوب ولا لأ: **لأ** — دي الأسماء بس. لو عايز يصدّر، فعّل «تصدير» وحدد المجلد.")
         return u"\n".join(lines)
     #  بوابة الإصدار قبل أي تصدير: قاعدة خطأ مفتوحة = التصدير يتوقف (إلا بتجاوز مسجّل)
-    g = feat_model_check.export_gate(doc, u"سجل الرسومات", bool(ov.get("override")))
+    g = feat_model_check.export_gate(doc, u"سجل الرسومات", _flag(ov.get("override")))
     if g["blocked"]:
         lines.append(u"")
         lines.append(g["message"])
