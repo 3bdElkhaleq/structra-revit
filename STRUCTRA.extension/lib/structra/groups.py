@@ -27,10 +27,16 @@ GROUPS = [
          u"يقرا خطوط المحاور من رسم DWG", None),
     ]),
     ("import", u"الاستيراد والإعداد", u"Import & setup", [
+        (u"استيراد رسم", u"CAD Import", "cad_import", "cad_import", "dwg",
+         u"يقرا لوحة DXF ويبني الأعمدة والحوائط على منسوب واحد بتقرير لكل لاير", None),
+        (u"تشغيل ملف مواصفات", u"Run Spec File", "spec_run", "spec_run", "import",
+         u"ينفّذ ملف JSON من أي وكيل AI بنفس تحقق الفورم ويكتب ملف النتيجة", None),
         (u"استيراد إكسل", u"Excel Import", "excel_import_btn", "excel_import", "excel",
          u"قراءة ملف الإكسل والتحقق والتنفيذ صف صف", None),
         (u"بارامترات الإضافة", u"Shared Parameters", "setup_params", "setup_params", "params",
          u"ربط بارامترات الإضافة بالفئات", None),
+        (u"إعدادات الموديل", u"AI Settings", "ai_settings", "ai_settings", "ai",
+         u"اختياري: تشغيل نموذج لغوي — مقفول افتراضيًا وكل حاجة شغالة من غيره", None),
     ]),
     ("details", u"التفاصيل والشيتات", u"Details & sheets", [
         (u"سكشنات وتفاصيل", u"Sections", "sections_create", "sections_create", "sections",
@@ -45,6 +51,8 @@ GROUPS = [
          u"ترقيم الأسياخ وربطها بالـBBS", None),
     ]),
     ("rebar", u"أدوات التسليح", u"Reinforcement", [
+        (u"تاجات الحديد", u"Rebar Tags", "rebar_tags", "rebar_tags", "tag",
+         u"تاجات تلقائية على الحديد: MRA للمجموعات وتاج مفرد كبديل، بلا تراكب", None),
         (u"القواعد المنفصلة", u"Isolated Footings", "footings", "footings", "footing",
          u"شبكات سفلية وعلوية وروابط", None),
         (u"القواعد المشتركة", u"Combined Footings", "footings_combined", "footings_combined", "footing2",
@@ -77,7 +85,8 @@ BY_KEY = dict((g[0], g) for g in GROUPS)
 
 # عناوين صغيرة جوه القوايم الطويلة: (العنوان, عدد الصفوف)
 SECTIONS = {
-    "rebar": [(u"الأساسات", 4), (u"الأعمدة والكمرات", 2), (u"البلاطات", 3), (u"أخرى", 4)],
+    "rebar": [(u"التاجات", 1), (u"الأساسات", 4), (u"الأعمدة والكمرات", 2),
+              (u"البلاطات", 3), (u"أخرى", 4)],
     "details": [(u"السكشنات والعروض", 2), (u"الشيتات", 3)],
     "grids": [(u"المناسيب", 1), (u"العناصر من المحاور", 5), (u"من الرسم", 1)],
 }
@@ -120,30 +129,18 @@ def run_entry(entry, show_report=True):
     ar, en, engine, spec_key, icon, note, preset = entry
     fields = specs.ALL.get(spec_key) or []
     if engine in ("excel_import_btn", "setup_params"):
-        return _run_button_script(engine)
+        return _run_button_script(engine, show_report=show_report)
     return buttons.run(engine, fields, ar, note=note,
                        needs_selection=(engine not in ("documents",)),
                        show_report=show_report, preset=preset)
 
 
-def _run_button_script(kind):
-    """أدوات مبنية كسكريبت مستقل (استيراد الإكسل / البارامترات) — بنشغّلها زي زرارها."""
-    import io
-    import os
-    here = os.path.dirname(os.path.abspath(__file__))
-    ext = os.path.dirname(os.path.dirname(here))
+def _run_button_script(kind, show_report=True):
+    """أدوات المجموعة اللي مش محركات: استيراد الإكسل / بارامترات STRUCTRA."""
+    from structra import tools_excel
     if kind == "excel_import_btn":
-        path = os.path.join(ext, "STRUCTRA.tab", "02-حصر.panel", "05-Import.pulldown",
-                            "01-ExcelImport.pushbutton", "script.py")
-    else:
-        path = os.path.join(ext, "STRUCTRA.tab", "02-حصر.panel", "05-Import.pulldown",
-                            "02-SetupParams.pushbutton", "script.py")
-    if not os.path.exists(path):
-        return None
-    src = io.open(path, encoding="utf-8").read()
-    g = {"__file__": path, "__name__": u"structra_group_btn"}
-    exec(compile(src, path, "exec"), g)
-    return None
+        return tools_excel.run_excel(show_report=show_report)
+    return tools_excel.run_setup(show_report=show_report)
 
 
 def run_group(key):

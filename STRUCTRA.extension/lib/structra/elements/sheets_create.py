@@ -5,12 +5,9 @@
 #  بينادي عليه من زرار الإضافة: run(doc, uidoc, overrides)
 # ============================================================================
 
-import math
-import traceback
 
 import Autodesk.Revit.DB
 import Autodesk.Revit.DB.Architecture
-import Autodesk.Revit.DB.Structure
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Architecture import *
 from Autodesk.Revit.DB.Structure import *
@@ -57,15 +54,13 @@ CONFIG = {
 #  2) الشغل
 # ============================================================================
 def create_sheet(sym, number, name, fields):
-    sh = ViewSheet.Create(doc, sym.Id)
-    try:
-        sh.SheetNumber = number
-    except Exception as ex:
-        err(u"رقم الشيت {} مش مقبول: {}".format(number, _s(ex)))
-    try:
-        sh.SheetName = name
-    except Exception as ex:
-        err(u"اسم الشيت {} مش مقبول: {}".format(name, _s(ex)))
+    """شيت برقم: لو الرقم موجود بيتحدّث في مكانه، وميتعملش نسخة تانية."""
+    from structra import naming as _nm
+    sh, created = _nm.ensure_sheet(doc, number, sym, name, fields)
+    if created:
+        ok(u"شيت جديد: {}".format(number))
+    else:
+        info(u"الشيت {} موجود — هيتحدّث (مفيش تكرار).".format(number))
     # حقول التايتل بلوك
     tbs = titleblock_instances(sh)
     if not tbs:

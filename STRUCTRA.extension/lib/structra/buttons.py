@@ -2,6 +2,7 @@
 """تشغيل زرار: تحقق من الاختيار -> فورم -> تحويل القيم -> المحرك -> تقرير."""
 
 from structra import bridge, ui, report
+from structra import sessionlog
 
 
 def _as_text(v):
@@ -62,6 +63,16 @@ def run(engine, fields, title, note=u"", needs_selection=True, show_report=True,
         return None
 
     els = bridge.selection(uidoc)
+    try:
+        _ids = []
+        for _e in els:
+            try:
+                _ids.append(_e.Id.IntegerValue)
+            except Exception:
+                continue
+        sessionlog.start(engine, title=title, selected=len(els), ids=_ids[:60])
+    except Exception:
+        pass
     if needs_selection and not els:
         report.warn(u"اختار العناصر الأول في ريفيت، وبعدين اضغط الزرار تاني.\n"
                     u"الزرار بيشتغل على العناصر المحددة بس.")
@@ -74,15 +85,37 @@ def run(engine, fields, title, note=u"", needs_selection=True, show_report=True,
         report.warn(u"فيه قيم مش مفهومة: " + u"، ".join(errors) + u"\nراجعها وشغّل تاني.")
         return None
 
+    try:
+        sessionlog.step(engine, u"قيم الفورم", values=values)
+    except Exception:
+        pass
     ov = ui.to_overrides(fields or [], values)
     for _k, _v in (preset or {}).items():
         ov[_k] = _v
     ov = _post(engine, ov)
 
+    # ضمان وجود بارامترات STRUCTRA قبل أي قراءة أو كتابة (تلقائي)
+    ens_line = u""
+    try:
+        from structra import params as _pp
+        _ens = _pp.ensure(doc)
+        if _ens.get("message"):
+            ens_line = _ens["message"]
+    except Exception as _ex:
+        ens_line = u"بارامترات STRUCTRA: تعذّر الفحص التلقائي (%s)" % (_ex,)
+        try:
+            sessionlog.exc(engine, u"ضمان البارامترات", _ex)
+        except Exception:
+            pass
+
     # فحص قبل أي كتابة (بارامترات مكررة / بيانات من تشغيل سابق)
     try:
         from structra import params as _pp
         errs, warns = _pp.preflight(doc, els)
+        try:
+            sessionlog.step(engine, u"فحص قبل التنفيذ", errors=errs, warns=len(warns))
+        except Exception:
+            pass
         if errs:
             report.warn(u"اتوقف قبل التنفيذ:\n- " + u"\n- ".join(errs))
             return None
@@ -90,10 +123,32 @@ def run(engine, fields, title, note=u"", needs_selection=True, show_report=True,
         warns = []
 
 
+    # ---- التسليح: نحول اللي المهندس كتبه لصيغة قياسية ونكتبه على العناصر
+    rebar_lines, rebar_derived = [], u""
+    try:
+        from structra import rebar as _rb
+        if engine in _rb.REBAR_ENGINES:
+            rebar_lines, _errs, _adv = _rb.apply(doc, els, engine, values)
+            for _k, _v in (_adv or {}).items():
+                ov[_k] = _v
+            if _errs:
+                try:
+                    sessionlog.step(engine, u"تسليح مرفوض", errors=_errs)
+                except Exception:
+                    pass
+                report.warn(u"راجع التسليح الأول:\n- " + u"\n- ".join(_errs))
+                return None
+    except Exception as _ex:
+        rebar_lines = [u"- تحذير: مش قادر أجهز التسليح (%s)" % (_ex,)]
+
     try:
         mod = __import__("structra.elements." + engine, fromlist=[str(engine)])
     except Exception as ex:
         import traceback
+        try:
+            sessionlog.exc(engine, u"تحميل المحرك", ex)
+        except Exception:
+            pass
         try:
             import structra as _pkg
             _lib = getattr(_pkg, "__file__", u"?")
@@ -110,12 +165,36 @@ def run(engine, fields, title, note=u"", needs_selection=True, show_report=True,
         txt = mod.run(doc, uidoc, ov)
     except Exception as ex:
         import traceback
+        try:
+            sessionlog.exc(engine, u"تنفيذ المحرك", ex)
+            sessionlog.state(engine, u"اختيار وقت الخطأ", u"، ".join([u"%s" % (i,) for i in _ids]))
+        except Exception:
+            pass
         report.warn(u"خطأ أثناء التنفيذ: {}\n{}".format(ex, traceback.format_exc()))
         return None
 
     try:
+        from structra import rebar as _rb2
+        if engine in _rb2.REBAR_ENGINES:
+            rebar_derived = _rb2.derived_report(engine, els, values, ov)
+    except Exception:
+        rebar_derived = u""
+    try:
+        if ens_line:
+            txt = u"%s\n\n%s" % (ens_line, txt)
+        if rebar_lines:
+            txt = txt + u"\n\n## التسليح المكتوب على العناصر\n" + u"\n".join(rebar_lines)
+        if rebar_derived:
+            txt = txt + u"\n" + rebar_derived
         if warns:
             txt = txt + u"\n\n## فحص قبل التنفيذ\n" + u"\n".join([u"- " + w for w in warns])
+    except Exception:
+        pass
+
+    try:
+        sessionlog.state(engine, u"تقرير الزرار", txt)
+        sessionlog.finish(engine, ok=bool(txt) and u"[خطأ]" not in (txt or u""))
+        txt = (txt or u"") + u"\n\nسجل التشغيل: %s" % (sessionlog.path(),)
     except Exception:
         pass
 

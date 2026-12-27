@@ -79,18 +79,21 @@ def _find_schedule(name):
 
 
 def _create_schedule(name, cat):
-    s = _find_schedule(name)
-    if s is not None:
-        info(u"الجدول «%s» موجود — هيتحدّث." % (name,))
-        return s
+    from structra import naming as _nm
     try:
-        s = ViewSchedule.CreateSchedule(doc, cat.Id)
-        s.Name = name
-        ok(u"جدول جديد: «%s»" % (name,))
-        return s
+        s, created = _nm.ensure_schedule(doc, name, cat.Id)
     except Exception as ex:
         err(u"مش قادر أعمل الجدول «%s»: %s" % (name, _s(ex)))
         return None
+    if s is None:
+        err(u"مش قادر أعمل الجدول «%s»." % (name,))
+        return None
+    if created:
+        ok(u"جدول جديد: «%s»" % (name,))
+    else:
+        info(u"الجدول «%s» موجود — هيتحدّث في نفس المكان." % (name,))
+        _nm.clear_schedule(s)
+    return s
 
 
 def _fill(sched, wanted, group_by=None):

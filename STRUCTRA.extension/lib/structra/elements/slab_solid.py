@@ -7,11 +7,9 @@
 
 import math
 import re
-import traceback
 
 import Autodesk.Revit.DB
 import Autodesk.Revit.DB.Architecture
-import Autodesk.Revit.DB.Structure
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Architecture import *
 from Autodesk.Revit.DB.Structure import *
@@ -59,12 +57,12 @@ CONFIG = {
     # ---- أسماء البارامترات
     "params": {
         "mark": [u"Mark", u"علامة", u"العلامة", u"Type Mark", u"رقم البلاطة"],
-        "bottom_x": [u"Bottom Bars X", u"تسليح سفلي X", u"السفلي X", u"Bottom X",
+        "bottom_x": [u"STRUCTRA_BarsX", u"Bottom Bars X", u"تسليح سفلي X", u"السفلي X", u"Bottom X",
                      u"سفلي في اتجاه X"],
-        "bottom_y": [u"Bottom Bars Y", u"تسليح سفلي Y", u"السفلي Y", u"Bottom Y",
+        "bottom_y": [u"STRUCTRA_BarsY", u"Bottom Bars Y", u"تسليح سفلي Y", u"السفلي Y", u"Bottom Y",
                      u"سفلي في اتجاه Y"],
-        "top_x": [u"Top Bars X", u"تسليح علوي X", u"العلوي X", u"Top X"],
-        "top_y": [u"Top Bars Y", u"تسليح علوي Y", u"العلوي Y", u"Top Y"],
+        "top_x": [u"STRUCTRA_BarsTopX", u"Top Bars X", u"تسليح علوي X", u"العلوي X", u"Top X"],
+        "top_y": [u"STRUCTRA_BarsTopY", u"Top Bars Y", u"تسليح علوي Y", u"العلوي Y", u"Top Y"],
     },
 }
 
@@ -464,7 +462,8 @@ def reinforce_slab(el):
             specs[key] = p
 
     if not any(specs.get(k) for k in specs):
-        err(u"{}: مفيش تسليح مقروء - اتخطت".format(mark))
+        err(u"{}: مفيش تسليح مقروء على العنصر — املا في الفورم «سفلي — اتجاه X» "
+            u"و«سفلي — اتجاه Y» (أو اكتبه في STRUCTRA_BarsX / STRUCTRA_BarsY)".format(mark))
         names = all_param_names(el)
         if names:
             info(u"بارامترات {}: {}".format(mark, u" | ".join(names[:40])))
@@ -510,60 +509,85 @@ def reinforce_slab(el):
         return c + other_dia + dia / 2.0
 
     made = []
-    for key, label, is_bottom, is_x in mats:
-        spec = specs.get(key)
-        if not spec:
-            continue
-        dia = float(spec["dia_mm"])
-        off = layer_offset(is_bottom, is_x, dia)
-        along = Lx if is_x else Ly
-        across = Ly if is_x else Lx
-        bar_len = along - 2.0 * c
-        array_mm = across - 2.0 * c - dia
-        if bar_len <= 0 or array_mm <= 0:
-            err(u"{}: {} أبعاد سالبة - اتخطى".format(mark, label))
-            continue
+    # ---- حدود البلاطة: مستطيلة أو أي شكل أرثوغونال (L / U / ...)
+    rect_list = [(to_mm(xmin), to_mm(xmax), to_mm(ymin), to_mm(ymax))]
+    rect_note = u"مستطيلة"
+    try:
+        from structra import outline as _ol
+        _rs, rect_note = _ol.rects_for(el, T)
+        if _rs:
+            rect_list = _rs
+    except Exception as _ex:
+        warn(u"{}: مش قادر أقرا حدود البلاطة ({}) — هستخدم الحدود المستطيلة".format(mark, _ex))
 
-        if spec.get("count"):
-            n = int(spec["count"])
-            spacing = array_mm / (n - 1) if n > 1 else 0.0
-        elif spec.get("spacing_mm"):
-            s = float(spec["spacing_mm"])
-            n = int(array_mm // s) + 1
-            n = max(n, 2)
-            spacing = array_mm / (n - 1) if n > 1 else 0.0
-        else:
-            err(u"{}: {} مفيش عدد ولا تباعد - اتخطى".format(mark, label))
-            continue
-        if n < 2:
-            err(u"{}: {} عدد {} أقل من 2 - اتخطى".format(mark, label, n))
-            continue
-        if CONFIG["max_bar_spacing_mm"] is not None and spacing > float(CONFIG["max_bar_spacing_mm"]) + 1.0:
-            warn(u"{}: {} التباعد {} مم أكبر من {}".format(
-                mark, label, fmt(spacing, 0), fmt(float(CONFIG["max_bar_spacing_mm"]), 0)))
+    if len(rect_list) > 1:
+        info(u"{}: البلاطة مش مستطيلة ({}) — هتتسلح على {} مستطيل، كل واحد بحدوده".format(
+            mark, rect_note, len(rect_list)))
+    elif rect_note != u"مستطيلة":
+        warn(u"{}: {} — هستخدم الحدود المستطيلة".format(mark, rect_note))
 
-        z = (zmin + mm(off)) if is_bottom else (zmax - mm(off))
-        start = (ymin + mm(c + dia / 2.0)) if is_x else (xmin + mm(c + dia / 2.0))
-        if is_x:
-            p1 = pt(xmin + mm(c), start, z)
-            p2 = pt(xmax - mm(c), start, z)
-        else:
-            p1 = pt(start, ymin + mm(c), z)
-            p2 = pt(start, ymax - mm(c), z)
+    for (rx0, rx1, ry0, ry1) in rect_list:
+        if rx1 - rx0 < 500 or ry1 - ry0 < 500:
+            warn(u"{}: مستطيل صغير {}×{} مم - اتخطى".format(
+                mark, fmt(rx1 - rx0, 0), fmt(ry1 - ry0, 0)))
+            continue
+        x0, x1 = mm(rx0), mm(rx1)
+        y0, y1 = mm(ry0), mm(ry1)
+        for key, label, is_bottom, is_x in mats:
+            spec = specs.get(key)
+            if not spec:
+                continue
+            dia = float(spec["dia_mm"])
+            off = layer_offset(is_bottom, is_x, dia)
+            along = (rx1 - rx0) if is_x else (ry1 - ry0)
+            across = (ry1 - ry0) if is_x else (rx1 - rx0)
+            bar_len = along - 2.0 * c
+            array_mm = across - 2.0 * c - dia
+            if bar_len <= 0 or array_mm <= 0:
+                err(u"{}: {} أبعاد سالبة - اتخطى".format(mark, label))
+                continue
 
-        try:
-            make_bar_set(el, [p1, p2], normal, dia, n, mm(array_mm))
-            made.append(u"{} {}T{}".format(label, n, fmt(dia, 0)))
-            rnd = float(CONFIG["report_rounding_mm"] or 0.0)
-            cut = bar_len
-            if rnd > 0:
-                cut = round(bar_len / rnd) * rnd
-            weight = (n * (cut / 1000.0) * (math.pi / 4.0) * (dia ** 2) / 1e6 *
-                      STEEL_DENSITY)
-            LOG.append(u"      - {}: {}T{} - عدد {} - طول قص {} مم - تباعد {} مم - وزن ~{} كجم".format(
-                label, n, fmt(dia, 0), n, fmt(cut, 0), fmt(spacing, 0), fmt(weight, 1)))
-        except Exception as ex:
-            err(u"{}: فشل رسم {}: {}".format(mark, label, _s(ex)))
+            if spec.get("count"):
+                n = int(spec["count"])
+                spacing = array_mm / (n - 1) if n > 1 else 0.0
+            elif spec.get("spacing_mm"):
+                s_sp = float(spec["spacing_mm"])
+                n = int(array_mm // s_sp) + 1
+                n = max(n, 2)
+                spacing = array_mm / (n - 1) if n > 1 else 0.0
+            else:
+                err(u"{}: {} مفيش عدد ولا تباعد - اتخطى".format(mark, label))
+                continue
+            if n < 2:
+                err(u"{}: {} عدد {} أقل من 2 - اتخطى".format(mark, label, n))
+                continue
+            if CONFIG["max_bar_spacing_mm"] is not None and \
+                    spacing > float(CONFIG["max_bar_spacing_mm"]) + 1.0:
+                warn(u"{}: {} التباعد {} مم أكبر من {}".format(
+                    mark, label, fmt(spacing, 0), fmt(float(CONFIG["max_bar_spacing_mm"]), 0)))
+
+            z = (zmin + mm(off)) if is_bottom else (zmax - mm(off))
+            start = (y0 + mm(c + dia / 2.0)) if is_x else (x0 + mm(c + dia / 2.0))
+            if is_x:
+                p1 = pt(x0 + mm(c), start, z)
+                p2 = pt(x1 - mm(c), start, z)
+            else:
+                p1 = pt(start, y0 + mm(c), z)
+                p2 = pt(start, y1 - mm(c), z)
+
+            try:
+                make_bar_set(el, [p1, p2], normal, dia, n, mm(array_mm))
+                made.append(u"{} {}T{}".format(label, n, fmt(dia, 0)))
+                rnd = float(CONFIG["report_rounding_mm"] or 0.0)
+                cut = bar_len
+                if rnd > 0:
+                    cut = round(bar_len / rnd) * rnd
+                weight = (n * (cut / 1000.0) * (math.pi / 4.0) * (dia ** 2) / 1e6 *
+                          STEEL_DENSITY)
+                LOG.append(u"      - {}: {}T{} - عدد {} - طول قص {} مم - تباعد {} مم - وزن ~{} كجم".format(
+                    label, n, fmt(dia, 0), n, fmt(cut, 0), fmt(spacing, 0), fmt(weight, 1)))
+            except Exception as ex:
+                err(u"{}: فشل رسم {}: {}".format(mark, label, _s(ex)))
 
     if CONFIG["ld_mm"] is None:
         info(u"{}: امتداد التسليح بطول التماسك (البلاطات اللاكمرية) متوقف - "

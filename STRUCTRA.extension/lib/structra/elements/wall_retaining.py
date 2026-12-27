@@ -7,11 +7,9 @@
 
 import math
 import re
-import traceback
 
 import Autodesk.Revit.DB
 import Autodesk.Revit.DB.Architecture
-import Autodesk.Revit.DB.Structure
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Architecture import *
 from Autodesk.Revit.DB.Structure import *
@@ -57,13 +55,13 @@ CONFIG = {
     # ---- أسماء البارامترات
     "params": {
         "mark": [u"Mark", u"علامة", u"العلامة", u"Type Mark", u"رقم الحائط"],
-        "vert_front": [u"Vertical Bars Front", u"رأسي وش أمامي", u"رأسي أمامي",
+        "vert_front": [u"STRUCTRA_BarsX", u"Vertical Bars Front", u"رأسي وش أمامي", u"رأسي أمامي",
                        u"Vertical Bars", u"الرأسي", u"تسليح رأسي"],
         "vert_back": [u"Vertical Bars Back", u"رأسي وش خلفي", u"رأسي خلفي"],
-        "horiz_front": [u"Horizontal Bars Front", u"أفقي وش أمامي", u"أفقي أمامي",
+        "horiz_front": [u"STRUCTRA_BarsY", u"Horizontal Bars Front", u"أفقي وش أمامي", u"أفقي أمامي",
                         u"Horizontal Bars", u"الأفقي", u"تسليح أفقي"],
         "horiz_back": [u"Horizontal Bars Back", u"أفقي وش خلفي", u"أفقي خلفي"],
-        "ties": [u"Ties", u"الروابط", u"روابط", u"Stirrups", u"كانات"],
+        "ties": [u"STRUCTRA_Ties", u"Ties", u"الروابط", u"روابط", u"Stirrups", u"كانات"],
     },
 }
 
@@ -442,7 +440,8 @@ def reinforce_wall(el):
 
     if not any(specs.get(k) for k in ("vert_front", "vert_back",
                                       "horiz_front", "horiz_back")):
-        err(u"{}: مفيش تسليح مقروء - اتخطى".format(mark))
+        err(u"{}: مفيش تسليح مقروء على العنصر — املا حقول التسليح في الفورم "
+            u"(أو اكتبه في STRUCTRA_Bars*)".format(mark))
         names = all_param_names(el)
         if names:
             info(u"بارامترات {}: {}".format(mark, u" | ".join(names[:40])))

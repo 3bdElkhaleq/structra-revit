@@ -1,0 +1,9 @@
+{
+  "_comment": "قيم متقدمة للتسليح — عدّلها لو عندك أرقام من الكود اللي بتشتغل بيه. سيبها فاضية لو مش متأكد.",
+  "exposure_class": "II",
+  "steel_type": "hss",
+  "bar_surface": "ribbed",
+  "ld_mm": null,
+  "hook_extension_s_mm": null,
+  "fire_rating_h": null
+}

@@ -7,11 +7,9 @@
 
 import math
 import re
-import traceback
 
 import Autodesk.Revit.DB
 import Autodesk.Revit.DB.Architecture
-import Autodesk.Revit.DB.Structure
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Architecture import *
 from Autodesk.Revit.DB.Structure import *
@@ -67,12 +65,12 @@ CONFIG = {
     # ---- أسماء البارامترات
     "params": {
         "mark": [u"Mark", u"علامة", u"العلامة", u"Type Mark", u"رقم البلاطة"],
-        "bottom_x": [u"Bottom Bars X", u"تسليح سفلي X", u"السفلي X", u"Bottom X",
+        "bottom_x": [u"STRUCTRA_BarsX", u"Bottom Bars X", u"تسليح سفلي X", u"السفلي X", u"Bottom X",
                      u"سفلي في اتجاه X"],
-        "bottom_y": [u"Bottom Bars Y", u"تسليح سفلي Y", u"السفلي Y", u"Bottom Y",
+        "bottom_y": [u"STRUCTRA_BarsY", u"Bottom Bars Y", u"تسليح سفلي Y", u"السفلي Y", u"Bottom Y",
                      u"سفلي في اتجاه Y"],
-        "top_x": [u"Top Bars X", u"تسليح علوي X", u"العلوي X", u"Top X"],
-        "top_y": [u"Top Bars Y", u"تسليح علوي Y", u"العلوي Y", u"Top Y"],
+        "top_x": [u"STRUCTRA_BarsTopX", u"Top Bars X", u"تسليح علوي X", u"العلوي X", u"Top X"],
+        "top_y": [u"STRUCTRA_BarsTopY", u"Top Bars Y", u"تسليح علوي Y", u"العلوي Y", u"Top Y"],
         # أعصاب
         "rib_bottom": [u"Rib Bottom Bars", u"تسليح العصب السفلي", u"حديد العصب",
                        u"Rib Bars", u"العصب سفلي"],

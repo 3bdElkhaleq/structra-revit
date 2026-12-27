@@ -6,11 +6,9 @@
 # ============================================================================
 
 import math
-import traceback
 
 import Autodesk.Revit.DB
 import Autodesk.Revit.DB.Architecture
-import Autodesk.Revit.DB.Structure
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Architecture import *
 from Autodesk.Revit.DB.Structure import *
@@ -185,11 +183,14 @@ def main():
                     bb = section_box(cx, cy, cz, ax["dir"],
                                      CONFIG["section_width_mm"], CONFIG["section_height_mm"],
                                      CONFIG["section_depth_mm"])
-                    vs = ViewSection.CreateSection(doc, vft_sec.Id, bb)
-                    try:
-                        vs.Name = CONFIG["name_section"].format(mark=mark, pos=pos_name)
-                    except Exception:
-                        pass
+                    from structra import naming as _nm
+                    _nm_sec = CONFIG["name_section"].format(mark=mark, pos=pos_name)
+                    vs = _nm.find_view(doc, _nm_sec)
+                    if vs is None:
+                        vs = ViewSection.CreateSection(doc, vft_sec.Id, bb)
+                        _nm.rename_view(vs, _nm_sec)
+                    else:
+                        info(u"السكشن «%s» موجود — اتستخدم بدل ما يتعمل تاني." % (_nm_sec,))
                     try:
                         vs.Scale = int(CONFIG.get("section_scale") or 50)
                     except Exception:
@@ -205,11 +206,13 @@ def main():
                         bbd = section_box(cx, cy, cz, ax["dir"],
                                           CONFIG["detail_width_mm"], CONFIG["detail_height_mm"],
                                           CONFIG["detail_depth_mm"])
-                        vd = ViewSection.CreateDetail(doc, vft_det.Id, bbd)
-                        try:
-                            vd.Name = CONFIG["name_detail"].format(mark=mark, pos=pos_name)
-                        except Exception:
-                            pass
+                        _nm_det = CONFIG["name_detail"].format(mark=mark, pos=pos_name)
+                        vd = _nm.find_view(doc, _nm_det)
+                        if vd is None:
+                            vd = ViewSection.CreateDetail(doc, vft_det.Id, bbd)
+                            _nm.rename_view(vd, _nm_det)
+                        else:
+                            info(u"التفصيلة «%s» موجودة — اتستخدمت بدل التكرار." % (_nm_det,))
                         try:
                             vd.Scale = int(CONFIG.get("detail_scale") or 20)
                         except Exception:

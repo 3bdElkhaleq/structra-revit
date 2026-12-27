@@ -1,0 +1,70 @@
+{
+  "_comment": "كل ثوابت STRUCTRA في ملف واحد. عدّل اللي محتاجه — الفورم بيفتح بالقيم دي. المصدر: دليل التفاصيل الإنشائية (ECP 203) والصفحات السبع المرسلة.",
+  "ai": {
+    "_allowed_for": "تصنيف لايرات مبعوظة، قراءة خط، صياغة جملة تقرير — وكلها ليها بديل أوفلاين",
+    "_comment": "اختياري تمامًا. الإضافة شغالة أوفلاين من غيره. مفيش أي اتصال شبكة إلا لو enabled=true.",
+    "api_key_env": "STRUCTRA_AI_KEY",
+    "enabled": false,
+    "endpoint": "",
+    "model": "",
+    "provider": "none"
+  },
+  "concrete": {
+    "_fcu_note": "قيمة افتراضية للفورم — عدّلها لمشروعك.",
+    "exposure_class": "II",
+    "fcu_default_n_mm2": 25,
+    "fire_rating_h": null
+  },
+  "cover_mm": {
+    "I": {
+      "gt25": 20,
+      "le25": 25
+    },
+    "II": {
+      "gt25": 25,
+      "le25": 30
+    },
+    "III": {
+      "gt25": 30,
+      "le25": 35
+    },
+    "IV": {
+      "gt25": 40,
+      "le25": 45
+    },
+    "_source": "جدول 4-13 — (قسم التعرض, fcu>25?) -> الغطاء مم"
+  },
+  "detailing": {
+    "bend_factor_hss_gt25": 8,
+    "bend_factor_hss_le25": 6,
+    "bend_factor_mild": 4,
+    "max_long_spacing_mm": 300,
+    "min_long_dia_mm": 12,
+    "tie_dia_min_mm": 8,
+    "tie_spacing_factor": 15,
+    "tie_spacing_max_mm": 300
+  },
+  "drawings": {
+    "detail_scale": 20,
+    "dimension_unit": "cm",
+    "export_pdf": true,
+    "level_unit": "m",
+    "pdf_folder": "",
+    "scale": 50,
+    "sheet_size": "A1"
+  },
+  "steel": {
+    "hook_extension_s_mm": null,
+    "lap_factor_plain": 1.5,
+    "lap_factor_ribbed": 1.7,
+    "lap_min_plain_mm": 150,
+    "lap_min_ribbed_mm": 200,
+    "ld_mm": null,
+    "surface": "ribbed",
+    "type": "hss"
+  },
+  "units": {
+    "length": "cm",
+    "level": "m"
+  }
+}

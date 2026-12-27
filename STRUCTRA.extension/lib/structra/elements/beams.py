@@ -7,11 +7,9 @@
 
 import math
 import re
-import traceback
 
 import Autodesk.Revit.DB
 import Autodesk.Revit.DB.Architecture
-import Autodesk.Revit.DB.Structure
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Architecture import *
 from Autodesk.Revit.DB.Structure import *
@@ -68,9 +66,9 @@ CONFIG = {
     # ---- أسماء البارامترات
     "params": {
         "mark": [u"Mark", u"علامة", u"العلامة", u"Type Mark", u"رقم الكمرة"],
-        "bottom": [u"Bottom Bars", u"تسليح سفلي", u"السفلي", u"Bottom"],
-        "top": [u"Top Bars", u"تسليح علوي", u"العلوي", u"Top"],
-        "stirrups": [u"Stirrups", u"الكانات", u"كانات", u"Ties", u"روابط"],
+        "bottom": [u"STRUCTRA_BarsBottom", u"Bottom Bars", u"تسليح سفلي", u"السفلي", u"Bottom"],
+        "top": [u"STRUCTRA_BarsTop", u"Top Bars", u"تسليح علوي", u"العلوي", u"Top"],
+        "stirrups": [u"STRUCTRA_Ties", u"Stirrups", u"الكانات", u"كانات", u"Ties", u"روابط"],
     },
 }
 

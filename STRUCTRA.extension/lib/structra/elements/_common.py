@@ -13,8 +13,11 @@ import math
 
 import Autodesk.Revit.DB
 import Autodesk.Revit.DB.Architecture
-import Autodesk.Revit.DB.Structure
 from Autodesk.Revit.DB import *
+try:
+    from Autodesk.Revit.DB import BuiltInParameter
+except Exception:
+    BuiltInParameter = None
 from Autodesk.Revit.DB.Architecture import *
 from Autodesk.Revit.DB.Structure import *
 
@@ -672,11 +675,24 @@ def titleblock_instances(sheet):
 
 
 def sheet_size_mm(sheet):
-    """مقاس الشيت بالمليمتر من Outline (بابير فوت)."""
+    """مقاس الشيت بالمليمتر من Outline (بابير فوت).
+
+    ريفيت بيرجع Outline فيه MinimumPoint/MaximumPoint (XYZ)، فبنقرا منها،
+    وبنجرب Max/Min و U/V كمان لو النسخة مختلفة.
+    """
     try:
         o = sheet.Outline
-        w = MM(o.Max.U - o.Min.U)
-        h = MM(o.Max.V - o.Min.V)
+        try:
+            mn, mx = o.MinimumPoint, o.MaximumPoint
+            w = MM(mx.X - mn.X)
+            h = MM(mx.Y - mn.Y)
+        except Exception:
+            try:
+                w = MM(o.Max.U - o.Min.U)
+                h = MM(o.Max.V - o.Min.V)
+            except Exception:
+                w = MM(o.Max.X - o.Min.X)
+                h = MM(o.Max.Y - o.Min.Y)
         if w > 100 and h > 100:
             return (w, h)
     except Exception:
@@ -769,6 +785,39 @@ def text_type(pref_name):
         chosen = types[0]
     _TEXT_TYPE_CACHE[key] = chosen
     return chosen
+
+
+TEXT_SIZES = {}          #  اسم النوع -> الحجم بالمليمتر
+
+
+def ensure_text_type(size_mm):
+    """نوع نص بحجم محدد بالمليمتر (٢.٥ ملاحظات، ٥ عناوين). موجود؟ يرجعه."""
+    key = u"STRUCTRA %s" % (u"%s" % (size_mm,)).replace(u".", u"_")
+    if key in _TEXT_TYPE_CACHE and _TEXT_TYPE_CACHE[key] is not None:
+        return _TEXT_TYPE_CACHE[key]
+    try:
+        for t in FilteredElementCollector(doc).OfClass(TextNoteType).ToElements():
+            if (t.Name or u"").strip() == key:
+                _TEXT_TYPE_CACHE[key] = t
+                return t
+    except Exception:
+        pass
+    try:
+        base = text_type(None)
+        if base is None:
+            return None
+        new = base.Duplicate(key)
+        try:
+            pr = new.get_Parameter(BuiltInParameter.TEXT_SIZE)
+            if pr is not None:
+                pr.Set(F(size_mm))
+        except Exception:
+            pass
+        _TEXT_TYPE_CACHE[key] = new
+        TEXT_SIZES[key] = size_mm
+        return new
+    except Exception:
+        return text_type(None)
 
 
 def note(view, x_mm, y_mm, txt, pref_type=None, align=None):

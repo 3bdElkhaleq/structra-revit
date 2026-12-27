@@ -5,12 +5,9 @@
 #  بينادي عليه من زرار الإضافة: run(doc, uidoc, overrides)
 # ============================================================================
 
-import math
-import traceback
 
 import Autodesk.Revit.DB
 import Autodesk.Revit.DB.Architecture
-import Autodesk.Revit.DB.Structure
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Architecture import *
 from Autodesk.Revit.DB.Structure import *
@@ -205,21 +202,23 @@ def main():
         return u"\n".join(LOG)
 
     name = CONFIG.get("schedule_name") or u"STRUCTRA BBS"
-    sched = find_schedule(name)
-    created = False
     _tr = Transaction(doc, u"STRUCTRA")
     _tr.Start()
     try:
+        from structra import naming as _nm
+        sched, created = _nm.ensure_schedule(doc, name, cat_id)
         if sched is None:
+            err(u"فشل إنشاء الجدول «{}» — راجع فئة الحديد في المشروع.".format(name))
             try:
-                sched = ViewSchedule.CreateSchedule(doc, cat_id)
-                sched.Name = name
-                created = True
-            except Exception as ex:
-                err(u"فشل إنشاء الجدول: " + _s(ex))
-                return u"\n".join(LOG)
+                _tr.RollBack()
+            except Exception:
+                pass
+            return u"\n".join(LOG)
+        if created:
+            ok(u"جدول جديد: «{}»".format(name))
         else:
-            info(u"الجدول {} موجود بالفعل - هيتحدّث (مفيش تكرار).".format(name))
+            info(u"الجدول «{}» موجود — هيتحدّث في نفس المكان (مفيش تكرار).".format(name))
+            _nm.clear_schedule(sched)
 
         added, missing = build_fields(sched, CONFIG.get("fields") or [])
         ok(u"حقول الجدول: {}".format(u", ".join(added) if added else u"مفيش"))
@@ -404,6 +403,12 @@ def run(document, uidocument, overrides=None, elements=None):
             if v is not None:
                 CONFIG[k] = v
     _txt = main()
+    # الحصر: خرسانة + شدة + حديد لكل العناصر الإنشائية (تقرير قابل للمراجعة)
+    try:
+        from structra import takeoff as _tk
+        _txt = (_txt or u"") + u"\n\n" + _tk.report(doc)
+    except Exception as _ex:
+        _txt = (_txt or u"") + u"\n\n[تحذير] الحصر مش اشتغل: %s: %s" % (type(_ex).__name__, _ex)
     try:
         els = list(elements or [])
         if not els:

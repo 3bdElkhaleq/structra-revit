@@ -7,11 +7,9 @@
 
 import math
 import re
-import traceback
 
 import Autodesk.Revit.DB
 import Autodesk.Revit.DB.Architecture
-import Autodesk.Revit.DB.Structure
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Architecture import *
 from Autodesk.Revit.DB.Structure import *
@@ -55,11 +53,11 @@ CONFIG = {
     # ---- أسماء البارامترات
     "params": {
         "mark": [u"Mark", u"علامة", u"العلامة", u"Type Mark", u"رقم السلم"],
-        "main_bottom": [u"Bottom Main Bars", u"حديد رئيسي سفلي", u"السفلي الرئيسي",
+        "main_bottom": [u"STRUCTRA_BarsMain", u"Bottom Main Bars", u"حديد رئيسي سفلي", u"السفلي الرئيسي",
                         u"Main Bars", u"الحديد الرئيسي", u"سفلي"],
         "main_top": [u"Top Main Bars", u"حديد رئيسي علوي", u"العلوي الرئيسي",
                      u"علوي"],
-        "dist": [u"Distribution Bars", u"حديد التوزيع", u"التوزيع", u"Distribution"],
+        "dist": [u"STRUCTRA_BarsDist", u"Distribution Bars", u"حديد التوزيع", u"التوزيع", u"Distribution"],
         "thickness": [u"Waist Thickness", u"سماكة البلاطة", u"سماكة السلم",
                       u"Thickness", u"السماكة"],
     },
@@ -458,7 +456,8 @@ def reinforce_stair(el):
             specs[key] = p
 
     if not specs.get("main_bottom") and not specs.get("dist"):
-        err(u"{}: مفيش تسليح مقروء - اتخطى".format(mark))
+        err(u"{}: مفيش تسليح مقروء على العنصر — املا حقول التسليح في الفورم "
+            u"(أو اكتبه في STRUCTRA_Bars*)".format(mark))
         names = all_param_names(el)
         if names:
             info(u"بارامترات {}: {}".format(mark, u" | ".join(names[:40])))

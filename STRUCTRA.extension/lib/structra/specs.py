@@ -33,43 +33,29 @@ def _len(key, label, unit=u"mm", default=None, hint=None, cfg=None):
     return f
 
 
-COMMON = [EXPOSURE, FCU, COVER, STEEL, LD, HOOK]
+#  حقول التسليح بقت بالشكل اللي المهندس بيكتبه فعلاً (rebar.py):
+#  fcu + غطاء + عدد فاي قطر + قطر ومسافة الكانة + جنش (مقفول افتراضيًا).
+#  قسم التعرض ونوع الصلب وLd وطول الجنش مبقوش أسئلة في الفورم — قيم افتراضية
+#  في الكود، وتتعدل من STRUCTRA_rebar.json لو حب.
+from structra import rebar as _rb
 
-FOOTINGS = COMMON + [
-    _len("tie_spacing_mm", u"مسافة الروابط", u"mm", None, u"مش في الدليل — فاضية = مفيش روابط"),
-    _len("tie_leg_mm", u"طول رجل الرابطة", u"mm", None, u"مش في الدليل"),
-]
-COLUMNS = COMMON + [
-    _len("tie_spacing_mm", u"مسافة الكانات", u"mm", None, u"فاضية = حسب بند 13-4"),
-]
-BEAMS = COMMON + [
-    _len("span_reduction_mm", u"خصم البحر (محور لمحور)", u"mm", None,
-         u"لو الكمرات مرسومة محور لمحور"),
-]
-SLAB_SOLID = COMMON
-SLAB_FLAT = COMMON + [
-    _len("column_strip_width_mm", u"عرض شريط العمود", u"mm", None, u"للشرايط العلوية"),
-]
-SLAB_HOLLOW = COMMON + [
-    _len("topping_thickness_mm", u"سماكة التغطية", u"mm", None, u"هولو بلوك"),
-]
-FOOTINGS_COMBINED = COMMON + [
-    _len("strap_width_mm", u"عرض الشريط الرابط", u"mm", None, u"قواعد مشتركة"),
-]
-RAFT = COMMON + [
-    _len("column_strip_width_mm", u"عرض شريط العمود", u"mm", None, u"للشرايط العلوية"),
-]
-MIEDA = COMMON + [
-    _len("span_reduction_mm", u"خصم البحر", u"mm", None, u""),
-]
+COMMON = [_rb.FCU_FIELD, _rb.COVER_FIELD]
+
+FOOTINGS = _rb.fields("footings")
+COLUMNS = _rb.fields("columns")
+BEAMS = _rb.fields("beams")
+SLAB_SOLID = _rb.fields("slab_solid")
+SLAB_FLAT = _rb.fields("slab_flat")
+SLAB_HOLLOW = _rb.fields("slab_hollow")
+FOOTINGS_COMBINED = _rb.fields("footings_combined")
+RAFT = _rb.fields("raft")
+MIEDA = _rb.fields("mieda")
+WALL_RETAINING = _rb.fields("wall_retaining")
+STAIRS = _rb.fields("stairs")
+CANTILEVER = _rb.fields("cantilever")
 FORMMWORK = [
-    _len("slab_thickness_mm", u"سماكة البلاطة (تخصم من الشدة)", u"mm", None, u"اختياري"),
+    _len("slab_thickness_mm", u"سماكة البلاطة (تخصم من الشدة)", "mm", None, u"اختياري"),
 ]
-WALL_RETAINING = COMMON
-STAIRS = COMMON + [
-    _len("waist_thickness_mm", u"سماكة بلاطة السلم", u"mm", None, u"مطلوبة للسلم"),
-]
-CANTILEVER = COMMON
 
 # ---------------------------------------------------------------------------
 #  النمذجة
@@ -169,7 +155,25 @@ DWG_WALLS = [
     {"key": "create_walls", "label": u"رسم بعد المعاينة", "kind": "bool", "default": True},
 ]
 
+SPEC_RUN = [
+    {"key": "spec_path", "label": u"مسار ملف المواصفات (JSON)", "kind": "text",
+     "default": u"", "hint": u"ملف يكتبه أي وكيل AI أو إنسان — الإضافة تنفّذه"},
+    {"key": "write_result", "label": u"اكتب ملف النتيجة", "kind": "bool", "default": True,
+     "hint": u"بجانب الملف: <الاسم>.result.json"},
+]
+
+CAD_IMPORT = [
+    {"key": "dxf_path", "label": u"مسار ملف DXF", "kind": "text", "default": u"",
+     "hint": u"لوحة الدور (DWG لازم يتحول DXF أول)"},
+    {"key": "level_name", "label": u"المنسوب", "kind": "text", "default": u"",
+     "hint": u"فاضي = Ground Floor"},
+    {"key": "create_columns", "label": u"ابني الأعمدة", "kind": "bool", "default": True},
+    {"key": "create_walls", "label": u"ابني الحوائط", "kind": "bool", "default": True},
+    {"key": "save_mapping", "label": u"احفظ خريطة اللايرات", "kind": "bool", "default": False},
+]
+
 ALL = {
+    "spec_run": SPEC_RUN, "cad_import": CAD_IMPORT,
     "footings": FOOTINGS, "columns": COLUMNS, "beams": BEAMS,
     "slab_solid": SLAB_SOLID, "slab_flat": SLAB_FLAT, "slab_hollow": SLAB_HOLLOW,
     "footings_combined": FOOTINGS_COMBINED, "raft": RAFT, "mieda": MIEDA,
@@ -369,6 +373,30 @@ DOC_MA = _doc_fields(u"اعتماد مواد")
 DOC_RFI = _doc_fields(u"استفسار فني")
 DOC_DR = _doc_fields(u"تقرير يومي")
 DOC_WR = _doc_fields(u"تقرير أسبوعي")
+
+REBAR_TAGS = [
+    {"key": "tag_type_name", "label": u"نوع التاج", "kind": "text", "default": u"",
+     "hint": u"سيبه فاضي = أول تاج حديد في المشروع"},
+    {"key": "max_tags", "label": u"أقصى عدد تاجات", "kind": "number", "default": 0,
+     "hint": u"0 = كل الحديد"},
+    {"key": "keep_outside", "label": u"خلي التاجات بره العنصر", "kind": "bool",
+     "default": True},
+]
+
+AI_SETTINGS = [
+    {"key": "enabled", "label": u"تشغيل الموديل (اختياري)", "kind": "bool", "default": False},
+    {"key": "provider", "label": u"المزوّد", "kind": "combo",
+     "options": [u"none", u"local", u"openai", u"azure"], "default": u"none"},
+    {"key": "endpoint", "label": u"عنوان الخدمة", "kind": "text", "default": u""},
+    {"key": "model", "label": u"اسم الموديل", "kind": "text", "default": u""},
+    {"key": "api_key_env", "label": u"متغير البيئة للمفتاح", "kind": "text",
+     "default": u"STRUCTRA_AI_KEY"},
+]
+
+ALL.update({
+    "rebar_tags": REBAR_TAGS,
+    "ai_settings": AI_SETTINGS,
+})
 
 ALL.update({
     "finishes_tiles": FINISHES_TILES, "finishes_paint": FINISHES_PAINT,

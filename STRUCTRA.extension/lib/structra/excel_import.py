@@ -7,6 +7,11 @@
 
 from structra import excel, report
 
+try:
+    from Autodesk.Revit.DB import FilteredElementCollector
+except Exception:      #  بره ريفيت (اختبارات)
+    FilteredElementCollector = None
+
 # ---------------------------------------------------------------------------
 #  الأعمدة: الاسم العربي والإنجليزي جنب بعض (أي واحد يتقري)
 # ---------------------------------------------------------------------------
@@ -192,6 +197,15 @@ def run_import(doc, uidoc, path, mapping_override=None, execute=True):
         if len(errors) > 60:
             lines.append(u"- ... و{} خطأ كمان".format(len(errors) - 60))
         lines.append(u"")
+
+    try:
+        from structra import params as _pp
+        _ens = _pp.ensure(doc)
+        if _ens.get("message"):
+            lines.append(u"")
+            lines.append(u"**%s**" % (_ens["message"],))
+    except Exception:
+        pass
 
     results = []
     if execute and ok_rows:

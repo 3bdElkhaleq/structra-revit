@@ -50,9 +50,18 @@ def to_overrides(fields, values):
 
 
 def _defaults(fields):
+    """القيم الابتدائية — بتتحسب وقت فتح الفورم (مش وقت تحميل المكتبة)."""
     raw = {}
     for f in fields:
         d = f.get("default")
+        fn = f.get("default_fn")
+        if fn is not None:
+            try:
+                v = fn()
+                if v is not None:
+                    d = v
+            except Exception:
+                pass
         raw[f.get("key")] = u"" if d is None else d
     return raw
 

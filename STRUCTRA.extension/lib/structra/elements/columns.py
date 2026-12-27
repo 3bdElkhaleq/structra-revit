@@ -6,11 +6,9 @@
 # ============================================================================
 
 import math
-import traceback
 
 import Autodesk.Revit.DB
 import Autodesk.Revit.DB.Architecture
-import Autodesk.Revit.DB.Structure
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Architecture import *
 from Autodesk.Revit.DB.Structure import *
@@ -69,9 +67,11 @@ CONFIG = {
     # ---- أسماء البارامترات
     "params": {
         "mark": [u"Mark", u"علامة", u"العلامة", u"Type Mark", u"رقم العمود"],
-        "vertical": [u"Vertical Bars", u"تسليح رأسي", u"الرأسي", u"الاسياخ الراسية",
+        "vertical": [u"STRUCTRA_BarsX", u"Vertical Bars", u"تسليح رأسي", u"الرأسي", u"الاسياخ الراسية",
                      u"Longitudinal Bars", u"التسليح الطولي", u"رأسي"],
-        "ties": [u"Ties", u"الكانات", u"كانات", u"Stirrups", u"روابط"],
+        "vertical_y": [u"STRUCTRA_BarsY", u"Vertical Bars Y", u"تسليح رأسي Y",
+                       u"الرأسي Y", u"Longitudinal Bars Y"],
+        "ties": [u"STRUCTRA_Ties", u"Ties", u"الكانات", u"كانات", u"Stirrups", u"روابط"],
         "shape": [u"Section Shape", u"شكل المقطع", u"نوع المقطع"],
     },
 }
@@ -487,6 +487,34 @@ def vertical_positions(n, x0, x1, y0, y1):
     return pts, u"4 أركان + {} موزعة على الوش الطولي".format(rem)
 
 
+def positions_per_face(nx, ny, x0, x1, y0, y1):
+    """توزيع اتجاهين: nx على الوشين الموازيين لاتجاه X، ny على الوشين التانيين.
+
+    الأركان بتتحسب مرة واحدة، فالإجمالي = 2×nx + 2×ny − 4.
+    """
+    lx = x1 - x0
+    ly = y1 - y0
+    pts = {}
+
+    def put(x, y):
+        pts[(round(x, 6), round(y, 6))] = (x, y)
+
+    for k in range(int(nx)):
+        t = 0.0 if int(nx) == 1 else float(k) / (int(nx) - 1)
+        x = x0 + t * lx
+        put(x, y0)
+        put(x, y1)
+    for k in range(1, int(ny) - 1):
+        t = float(k) / (int(ny) - 1)
+        y = y0 + t * ly
+        put(x0, y)
+        put(x1, y)
+    out = [pts[k] for k in sorted(pts.keys())]
+    note = (u"اتجاه X: {} سيخ على الوشين + اتجاه Y: {} سيخ على الوشين "
+            u"(الأركان مرة واحدة)").format(int(nx), int(ny))
+    return out, note
+
+
 # ============================================================================
 #  6) تسليح عمود واحد
 # ============================================================================
@@ -521,7 +549,8 @@ def reinforce_column(el):
     # ---- التسليح
     vraw, vname = get_param(el, CONFIG["params"]["vertical"])
     if not vraw:
-        err(u"{}: مفيش بارامتر تسليح رأسي - اتخطى".format(mark))
+        err(u"{}: مفيش تسليح رأسي مكتوب على العنصر — دورت على: {}".format(
+            mark, u"، ".join(CONFIG["params"]["vertical"])))
         names = all_param_names(el)
         if names:
             info(u"بارامترات {}: {}".format(mark, u" | ".join(names[:40])))
@@ -535,6 +564,15 @@ def reinforce_column(el):
         return False
     n = int(vspec["count"])
     db = float(vspec["dia_mm"])
+
+    # اتجاه Y (اختياري): لو مكتوب، بنوزع الاتجاهين على الوشين
+    yraw, yname = get_param(el, CONFIG["params"].get("vertical_y") or [])
+    yspec = parse_bars(yraw) if yraw else None
+    if yspec is not None and yspec.get("count") and yspec.get("dia_mm"):
+        ny = int(yspec["count"])
+        dby = float(yspec["dia_mm"])
+    else:
+        ny, dby = n, db
 
     traw, tname = get_param(el, CONFIG["params"]["ties"])
     tspec = parse_bars(traw) if traw else None
@@ -602,17 +640,22 @@ def reinforce_column(el):
         pass
 
     # ---- توزيع الأسياخ الرأسية (جوه الكانة)
-    inset = mm(cover + tie_dia + db / 2.0)
+    inset = mm(cover + tie_dia + max(db, dby) / 2.0)
     bx0, bx1 = xmin + inset, xmax - inset
     by0, by1 = ymin + inset, ymax - inset
     if bx1 <= bx0 or by1 <= by0:
         err(u"{}: المقطع صغير على التسليح والغطاء - اتخطى".format(mark))
         return False
 
-    positions, dist_note = vertical_positions(n, bx0, bx1, by0, by1)
-    if len(positions) != n:
+    two_way = (ny != n) or (abs(dby - db) > 0.01)
+    if two_way:
+        positions, dist_note = positions_per_face(n, ny, bx0, bx1, by0, by1)
+    else:
+        positions, dist_note = vertical_positions(n, bx0, bx1, by0, by1)
+    want = (2 * n + 2 * ny - 4) if two_way else n
+    if len(positions) != want:
         warn(u"{}: عدد المواضع {} مش مطابق للعدد المطلوب {}".format(
-            mark, len(positions), n))
+            mark, len(positions), want))
 
     # فحص أقصى مسافة على الوشوش (بند 13-2: أقصى مسافة بين الأسياخ 300مم)
     try:
@@ -648,7 +691,12 @@ def reinforce_column(el):
              u"مش معروف: بند 4-3 بيحيل للكود 1-5-2-4)".format(mark))
 
     made = 0
+    bars = []
     for (px, py) in positions:
+        # الأسياخ اللي على وشي X بتاخد قطر اتجاه X، والباقي قطر اتجاه Y
+        on_x = (abs(py - by0) < 1e-6) or (abs(py - by1) < 1e-6)
+        bars.append((px, py, db if (on_x or not two_way) else dby))
+    for (px, py, d_i) in bars:
         if lap is None:
             runs = [(zmin, zmax)]
         else:
@@ -659,7 +707,7 @@ def reinforce_column(el):
             if z2 - z1 < mm(50):
                 continue
             try:
-                make_bar_set(el, [pt(px, py, z1), pt(px, py, z2)], normal_z, db, 1, 0.0)
+                make_bar_set(el, [pt(px, py, z1), pt(px, py, z2)], normal_z, d_i, 1, 0.0)
                 made += 1
             except Exception as ex:
                 err(u"{}: فشل رسم سيخ رأسي: {}".format(mark, _s(ex)))
@@ -693,10 +741,12 @@ def reinforce_column(el):
     # ---- التقرير
     if made:
         bar_len = (H if lap is None else H + lap)
-        weight = (made * (bar_len / 1000.0) * (math.pi / 4.0) * (db ** 2) / 1e6 *
-                  STEEL_DENSITY)
-        ok(u"{}: {} سيخ رأسي T{} ({}، طول {} مم{}) | {} كانة T{}@{} | وزن رأسي ~{} كجم".format(
-            mark, made, fmt(db, 0), dist_note, fmt(bar_len, 0),
+        weight = 0.0
+        for (_px, _py, _d) in bars:
+            weight += ((bar_len / 1000.0) * (math.pi / 4.0) * (_d ** 2) / 1e6 *
+                       STEEL_DENSITY)
+        ok(u"{}: {} سيخ رأسي (T{} / T{}) ({}، طول {} مم{}) | {} كانة T{}@{} | وزن رأسي ~{} كجم".format(
+            mark, made, fmt(db, 0), fmt(dby, 0), dist_note, fmt(bar_len, 0),
             (u" + تراكب " + fmt(lap, 0) if lap else u" متصل"), tie_made,
             fmt(tie_dia, 0), fmt(tie_sp, 0), fmt(weight, 1)))
         return True

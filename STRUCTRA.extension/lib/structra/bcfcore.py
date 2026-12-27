@@ -7,7 +7,6 @@
   <guid>/viewpoint.bcfv            كاميرا + عناصر مختارة
   <guid>/snapshot.png              صورة (اختياري)
 """
-import io
 import os
 import zipfile
 from xml.etree import ElementTree as ET

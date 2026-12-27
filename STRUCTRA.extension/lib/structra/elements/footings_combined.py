@@ -7,11 +7,9 @@
 
 import math
 import re
-import traceback
 
 import Autodesk.Revit.DB
 import Autodesk.Revit.DB.Architecture
-import Autodesk.Revit.DB.Structure
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Architecture import *
 from Autodesk.Revit.DB.Structure import *
@@ -84,13 +82,13 @@ CONFIG = {
     # ---- أسماء البارامترات على العنصر (بالعربي والإنجليزي - بيجربهم بالترتيب)
     "params": {
         "mark": [u"Mark", u"علامة", u"العلامة", u"Type Mark", u"رقم القاعدة"],
-        "bottom_x": [u"Bottom Bars X", u"تسليح سفلي X", u"السفلي X", u"Bottom X",
+        "bottom_x": [u"STRUCTRA_BarsX", u"Bottom Bars X", u"تسليح سفلي X", u"السفلي X", u"Bottom X",
                      u"سفلي في اتجاه X"],
-        "bottom_y": [u"Bottom Bars Y", u"تسليح سفلي Y", u"السفلي Y", u"Bottom Y",
+        "bottom_y": [u"STRUCTRA_BarsY", u"Bottom Bars Y", u"تسليح سفلي Y", u"السفلي Y", u"Bottom Y",
                      u"سفلي في اتجاه Y"],
-        "top_x": [u"Top Bars X", u"تسليح علوي X", u"العلوي X", u"Top X"],
-        "top_y": [u"Top Bars Y", u"تسليح علوي Y", u"العلوي Y", u"Top Y"],
-        "ties": [u"Ties", u"الروابط", u"روابط", u"Stirrups", u"كانات"],
+        "top_x": [u"STRUCTRA_BarsTopX", u"Top Bars X", u"تسليح علوي X", u"العلوي X", u"Top X"],
+        "top_y": [u"STRUCTRA_BarsTopY", u"Top Bars Y", u"تسليح علوي Y", u"العلوي Y", u"Top Y"],
+        "ties": [u"STRUCTRA_Ties", u"Ties", u"الروابط", u"روابط", u"Stirrups", u"كانات"],
         # الشريط الرابط (قاعدة مشتركة)
         "strap_bottom": [u"Strap Bottom Bars", u"شريط سفلي", u"حديد الشريط السفلي",
                          u"Strap Bars", u"تسليح الشريط"],
@@ -281,7 +279,6 @@ def parse_bars(text):
     t = t.replace(u"#", u"T").replace(u"Y", u"T").replace(u"B", u"T")
     t = t.replace(u"٪", u"%")
 
-    import re
     # نمط التباعد: T16@200 أو 16@200
     m = re.search(r"T?\s*(\d{1,2})\s*@\s*(\d{2,4})", t)
     if m:
@@ -306,7 +303,6 @@ def detect_fcu(el):
     val, nm = get_param(el, [u"fcu", u"Fcu", u"f'c", u"Concrete Grade",
                              u"رتبة الخرسانة", u"مقاومة الخرسانة", u"اجهاد الخرسانة"])
     if val:
-        import re
         m = re.search(r"(\d{2,3})", normalize_digits(val))
         if m:
             return float(m.group(1)), u"بارامتر " + nm
@@ -316,7 +312,6 @@ def detect_fcu(el):
             mat = doc.GetElement(mid)
             if mat is None:
                 continue
-            import re
             m = re.search(r"[Cc]\s*(\d{2,3})", _s(mat.Name))
             if m:
                 return float(m.group(1)), u"اسم المادة " + _s(mat.Name)
@@ -546,7 +541,8 @@ def reinforce_footing(el):
             specs[key] = parsed
 
     if not any(specs.get(k) for k in ("bottom_x", "bottom_y", "top_x", "top_y")):
-        err(u"{}: مفيش تسليح مقروء على العنصر - اتخطت".format(mark))
+        err(u"{}: مفيش تسليح مقروء على العنصر — املا حقول التسليح في الفورم "
+            u"(أو اكتبه في STRUCTRA_Bars*)".format(mark))
         names = all_param_names(el)
         if names:
             info(u"بارامترات {}: {}".format(mark, u" | ".join(names[:40])))

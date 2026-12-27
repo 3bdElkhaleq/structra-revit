@@ -5,7 +5,6 @@
 Drafting View باسم ثابت وعلى شيت برقم المستند، ويتصدّر PDF لو المجلد متحدد.
 التشغيل التاني على نفس الرقم بيحدّث المستند (مفيش نسخة تانية).
 """
-import os
 
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Architecture import *

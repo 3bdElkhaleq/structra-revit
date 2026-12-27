@@ -1,4 +1,5 @@
 __pycache__/
 *.pyc
-Thumbs.db
-.DS_Store
+*.pyo
+.pytest_cache/
+STRUCTRA_Addin_Revit2023_v2.zip

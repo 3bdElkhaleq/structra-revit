@@ -92,9 +92,15 @@ def schedule():
         cat = Category.GetCategory(doc, BuiltInCategory.OST_Rebar)
         if cat is None:
             return None
-        s = ViewSchedule.CreateSchedule(doc, cat.Id)
-        s.Name = name
-        ok(u"جدول جديد: «%s»" % (name,))
+        from structra import naming as _nm
+        s, created = _nm.ensure_schedule(doc, name, cat.Id)
+        if s is None:
+            warn(u"مش قادر أعمل جدول القص «%s»." % (name,))
+            return None
+        if created:
+            ok(u"جدول جديد: «%s»" % (name,))
+        else:
+            _nm.clear_schedule(s)
         return s
     except Exception as ex:
         warn(u"مش قادر أعمل جدول القص: %s" % (_s(ex),))

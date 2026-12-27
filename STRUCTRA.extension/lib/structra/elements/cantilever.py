@@ -7,11 +7,9 @@
 
 import math
 import re
-import traceback
 
 import Autodesk.Revit.DB
 import Autodesk.Revit.DB.Architecture
-import Autodesk.Revit.DB.Structure
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Architecture import *
 from Autodesk.Revit.DB.Structure import *
@@ -68,12 +66,12 @@ CONFIG = {
     # ---- أسماء البارامترات
     "params": {
         "mark": [u"Mark", u"علامة", u"العلامة", u"Type Mark", u"رقم الكابولي"],
-        "bottom": [u"Cantilever Bottom Bars", u"Bottom Bars", u"تسليح سفلي",
+        "bottom": [u"STRUCTRA_BarsBottom", u"Cantilever Bottom Bars", u"Bottom Bars", u"تسليح سفلي",
                    u"السفلي", u"Bottom"],
-        "top": [u"Cantilever Top Bars", u"Top Bars", u"تسليح علوي", u"العلوي",
+        "top": [u"STRUCTRA_BarsTop", u"Cantilever Top Bars", u"Top Bars", u"تسليح علوي", u"العلوي",
                 u"Top"],
-        "stirrups": [u"Stirrups", u"الكانات", u"كانات", u"Ties", u"روابط"],
-        "dist": [u"Top Distribution Bars", u"حديد توزيع علوي", u"التوزيع",
+        "stirrups": [u"STRUCTRA_Ties", u"Stirrups", u"الكانات", u"كانات", u"Ties", u"روابط"],
+        "dist": [u"STRUCTRA_BarsDist", u"Top Distribution Bars", u"حديد توزيع علوي", u"التوزيع",
                  u"Distribution Bars"],
     },
 }

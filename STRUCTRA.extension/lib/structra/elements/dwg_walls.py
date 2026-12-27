@@ -7,7 +7,6 @@
 """
 import math
 
-import Autodesk.Revit.DB
 from Autodesk.Revit.DB import *
 import clr
 try:
