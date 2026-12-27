@@ -8,5 +8,9 @@ if %errorlevel%==0 (
   py -3 "%~dp0install_STRUCTRA.py"
 )
 echo.
-echo خلص. شوف install_log.txt لو فيه أي رسالة.
+if "%errorlevel%"=="2" (
+  echo تحذير: pyRevit مش موجود — مفيش أي ملف اتنسخ. سطّب pyRevit وشغّل الملف تاني.
+) else (
+  echo خلص التثبيت. شوف install_log.txt لو فيه أي رسالة.
+)
 pause

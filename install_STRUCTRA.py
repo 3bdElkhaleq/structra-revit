@@ -9,6 +9,8 @@ import shutil
 import sys
 import datetime
 
+VERSION = "2.4.3"
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOG = os.path.join(HERE, "install_log.txt")
 EXTENSIONS = ("STRUCTRA.extension", "PyRebar.extension")
@@ -42,16 +44,17 @@ def pyrevit_dirs():
 
 
 def main():
-    log(u"بداية التثبيت — STRUCTRA + PyRebar")
+    log(u"بداية التثبيت — STRUCTRA %s + PyRebar" % (VERSION,))
     target = None
     for d in pyrevit_dirs():
         if os.path.isdir(os.path.dirname(d)):
             target = d
             break
     if target is None:
-        log(u"pyRevit مش موجود على الجهاز — التثبيت التلقائي اتخطى، "
-            u"انسخ مجلدات .extension لمجلد إضافات pyRevit يدويًا. التثبيت كمّل عادي.")
-        return 0
+        log(u"تحذير: pyRevit مش موجود على الجهاز — مافيش أي ملف اتنسخ. "
+            u"سطّب pyRevit الأول وشغّل الملف ده تاني، أو انسخ مجلدات .extension "
+            u"لمجلد إضافات pyRevit يدويًا. كود الخروج = 2 (التثبيت ماخلّصش).")
+        return 2
     try:
         os.makedirs(target, exist_ok=True)
     except Exception as e:
@@ -68,7 +71,7 @@ def main():
             continue
         dst = os.path.join(target, name)
         backup_root = os.path.join(backup_base, "_STRUCTRA_backup_%s" % (stamp,), name)
-        copied = backed = 0
+        copied = backed = unchanged = 0
         try:
             for root, dirs, files in os.walk(src):
                 rel = os.path.relpath(root, src)
@@ -85,7 +88,16 @@ def main():
                     if os.path.exists(dp) and _is_user_data(rel, f):
                         log(u"محفوظ زي ما هو (ملف مستخدم): %s" % (dp,))
                         continue
-                    #  بناخد نسخة من أي ملف موجود قبل ما نغطّيه
+                    #  لو الملف الموجود مطابق بالبايت، مفيش نسخة احتياطية ومفيش نسخ
+                    if os.path.exists(dp):
+                        try:
+                            with open(sp, "rb") as f_src, open(dp, "rb") as f_dst:
+                                if f_src.read() == f_dst.read():
+                                    unchanged += 1
+                                    continue
+                        except Exception:
+                            pass
+                    #  بناخد نسخة من أي ملف موجود واتغيّر قبل ما نغطّيه
                     if os.path.exists(dp):
                         try:
                             bp = os.path.join(backup_root, rel, f) if rel != "." else os.path.join(backup_root, f)
@@ -99,15 +111,15 @@ def main():
                         copied += 1
                     except Exception as e:
                         log(u"نسخ %s فشل: %s — كمّلنا." % (f, e))
-            log(u"%s: اتنسخ %d ملف فوق الموجود (مفيش حذف). نسخة احتياطية لـ %d ملف متغيّر في %s"
-                % (name, copied, backed, os.path.join(backup_base, "_STRUCTRA_backup_%s" % (stamp,))))
+            log(u"%s: اتنسخ %d ملف (مفيش حذف)، %d ملف مطابق زي ما هو، ونسخة احتياطية لـ %d ملف متغيّر في %s"
+                % (name, copied, unchanged, backed, os.path.join(backup_base, "_STRUCTRA_backup_%s" % (stamp,))))
             if name == "PyRebar.extension":
                 log(u"PyRebar اتثبت: أداة مراجعة حديد التسليح — بتكشف الأسياخ القصيرة/الطويلة، "
                     u"المكررة، والمخفية، وتعدّد بالقطر، وتحسب الكتلة ونسبة الحديد للخرسانة. "
                     u"له تاب مستقل باسم pyRebar، ومش بيغيّر تاب STRUCTRA ولا أزراره.")
         except Exception as e:
             log(u"تثبيت %s واجه مشكلة: %s — كمّلنا." % (name, e))
-    log(u"نهاية التثبيت. افتح ريفيت، هتلاقي تاب STRUCTRA وتاب pyRebar.")
+    log(u"نهاية التثبيت — STRUCTRA %s. افتح ريفيت، هتلاقي تاب STRUCTRA وتاب pyRebar." % (VERSION,))
     return 0
 
 

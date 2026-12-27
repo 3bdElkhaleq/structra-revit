@@ -8,6 +8,7 @@ import os, subprocess, sys, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SLIM = "--slim" in sys.argv
+ROOTDIR = "structra-revit-v2.4.3"   # كل حاجة جوه مجلد واحد، عشان فك الضغط ما يبعترش الملفات
 OUT = os.path.join(ROOT, "STRUCTRA_Addin_Revit2023_slim.zip" if SLIM else
                    "STRUCTRA_Addin_Revit2023_v2.zip")
 SKIP_DIRS = {"__pycache__", ".git", ".idea"}
@@ -51,7 +52,7 @@ if not SLIM:
     items.extend(walk(os.path.join(ROOT, "tests"), "dev/tests"))
     items.extend(walk(os.path.join(ROOT, "apicheck"), "dev/apicheck"))
 files = ("00_ADDIN_README.md", "STRUCTRA_template.xlsx", "LICENSE", "RELEASE_NOTES_v2.2.1.md",
-         "RELEASE_NOTES_v2.4.1.md", "RELEASE_NOTES_v2.4.2.md",
+         "RELEASE_NOTES_v2.4.1.md", "RELEASE_NOTES_v2.4.2.md", "RELEASE_NOTES_v2.4.3.md",
          "install_STRUCTRA.py", "install_STRUCTRA.bat") if SLIM else (
     "00_ADDIN_README.md", "HANDOFF.md", "STRUCTRA_template.xlsx", "LICENSE",
     "RELEASE_NOTES_v2.2.1.md", "RELEASE_NOTES_v2.4.1.md", "RELEASE_NOTES_v2.4.2.md",
@@ -63,8 +64,9 @@ for f in files:
 
 with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
     for p, a in items:
+        arc = ROOTDIR + "/" + a
         if a.endswith("/"):
-            z.writestr(a, "")
+            z.writestr(arc, "")
         else:
-            z.write(p, a)
+            z.write(p, arc)
 print(OUT, os.path.getsize(OUT), "bytes,", len(items), "entries")
