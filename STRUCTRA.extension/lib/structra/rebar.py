@@ -73,6 +73,112 @@ def parse(text):
     return out
 
 
+def parse_segments(text, clear_mm=None):
+    """يفهم صيغة المسافات المصرية: «100@1400»، «100@%33»، وأكتر من جزء بفاصلة.
+
+    بيرجع {"ok", "segments": [{spacing_mm, run_mm, count, raw}], "total_count",
+    "plain_spacing", "errors": [نص المشكلة]}.
+    رقم لوحده = مسافة عادية زي الأول (مفيش عدد).
+    """
+    out = {"ok": False, "segments": [], "total_count": None,
+           "plain_spacing": None, "errors": []}
+    txt = u"%s" % (text if text is not None else u"",)
+    txt = txt.strip()
+    if not txt:
+        return out
+    if u"@" not in txt:
+        #  رقم لوحده = مسافة عادية زي الأول (سم لحد 40، وإلا مم)
+        try:
+            v = float(txt.replace(u",", u"."))
+            out.update(ok=True, plain_spacing=_spacing(v, u"سم" in txt, u"مم" in txt))
+            return out
+        except Exception:
+            pass
+        sp = parse(txt)
+        if sp.get("ok") and sp.get("spacing_mm"):
+            out.update(ok=True, plain_spacing=sp["spacing_mm"])
+            return out
+        out["errors"].append(u"«%s» مش مفهوم: عايز مسافة، أو مسافة@طول، أو مسافة@%%نسبة" % (txt,))
+        return out
+    parts = [p.strip() for p in txt.replace(u"،", u",").split(u",") if p.strip()]
+    total = 0
+    for part in parts:
+        body = part
+        dia = None
+        #  T12@150 = قطر@مسافة (الصيغة القديمة) — منسلمها للمنطق القديم
+        if re.match(r"^T\s*\d{1,2}\s*@", body, re.I):
+            sp = parse(body)
+            if sp.get("ok") and sp.get("spacing_mm"):
+                out["errors"].append(u"«%s»: دي صيغة قطر@مسافة — اكتب المسافة لوحدها "
+                                     u"(مثال 150) أو مسافة@طول (مثال 100@1400)" % (part,))
+            else:
+                out["errors"].append(u"«%s» مش مفهومة" % (part,))
+            continue
+        m = re.match(r"^T\s*(\d{1,2})\s+T\s*(.*)$", body, re.I)
+        if m:
+            dia = float(m.group(1))
+            body = m.group(2)
+        if u"@" not in body:
+            out["errors"].append(u"«%s»: ناقصها @ بين المسافة والطول" % (part,))
+            continue
+        left, right = body.split(u"@", 1)
+        left, right = left.strip(), right.strip()
+        try:
+            spacing = _spacing(float(left.replace(u",", u".")), u"سم" in left, u"مم" in left)
+        except Exception:
+            out["errors"].append(u"«%s»: المسافة «%s» مش رقم" % (part, left))
+            continue
+        if spacing <= 0:
+            out["errors"].append(u"«%s»: المسافة لازم أكبر من صفر" % (part,))
+            continue
+        run = None
+        pct = re.match(r"^%\s*(\d{1,3}(?:\.\d+)?)$", right)
+        if pct:
+            if clear_mm is None or float(clear_mm) <= 0:
+                out["errors"].append(u"«%s»: نسبة من طول غير معروف — محتاج الطول الصافي للعنصر" % (part,))
+                continue
+            run = float(clear_mm) * float(pct.group(1)) / 100.0
+        else:
+            try:
+                run = float(right.replace(u",", u"."))
+                if u"سم" in right:
+                    run *= 10.0
+                elif u"م" in right and u"مم" not in right:
+                    run *= 1000.0
+            except Exception:
+                out["errors"].append(u"«%s»: الطول «%s» مش رقم ولا نسبة %%NN" % (part, right))
+                continue
+        if run <= 0:
+            out["errors"].append(u"«%s»: الطول لازم أكبر من صفر" % (part,))
+            continue
+        count = int(run // spacing) + 1
+        total += count
+        out["segments"].append({"spacing_mm": spacing, "run_mm": run, "count": count,
+                                "raw": part, "dia_mm": dia})
+    out["ok"] = bool(out["segments"]) and not out["errors"]
+    out["total_count"] = total if out["segments"] else None
+    return out
+
+
+def segments_preview(text, clear_mm=None, label=u""):
+    """سطور معاينة قبل التنفيذ: المسافة والطول وعدد الأسياخ في كل جزء والإجمالي."""
+    r = parse_segments(text, clear_mm)
+    lines = []
+    if r["errors"]:
+        for e in r["errors"]:
+            lines.append(u"- %s" % (e,))
+        return lines, False
+    if r["plain_spacing"]:
+        lines.append(u"- %s: مسافة واحدة %s مم (مفيش عدد — بيتحسب من الطول)"
+                     % (label or u"المسافة", _num(r["plain_spacing"])))
+        return lines, True
+    for seg in r["segments"]:
+        lines.append(u"- %s: مسافة %s مم على طول %s مم → %d سيخ"
+                     % (label or u"جزء", _num(seg["spacing_mm"]), _num(seg["run_mm"]), seg["count"]))
+    lines.append(u"- الإجمالي: %d سيخ" % (r["total_count"],))
+    return lines, True
+
+
 def _spacing(v, cm, mm):
     if cm:
         return v * 10.0
@@ -245,6 +351,49 @@ def advanced_defaults():
     return out
 
 
+def _clear_mm(el):
+    """الطول الصافي للعنصر بالمليمتر (من الهندسة لو متاحة)."""
+    try:
+        from structra import takeoff
+        g = takeoff.geometry(el)
+        for k in ("clear_mm", "length_mm", "len_mm"):
+            if g.get(k):
+                return float(g[k])
+        for k in ("dims",):
+            d = g.get(k) or {}
+            if d.get("L"):
+                return float(d["L"])
+    except Exception:
+        pass
+    try:
+        bb = el.get_BoundingBox(None)
+        if bb is not None:
+            return max(abs(bb.Max.X - bb.Min.X), abs(bb.Max.Y - bb.Min.Y), abs(bb.Max.Z - bb.Min.Z)) * MM_PER_FT
+    except Exception:
+        pass
+    return None
+
+
+def segments_preview_all(values, els, engine):
+    """معاينة كل حقول المسافات قبل التنفيذ: (سطور, أخطاء)."""
+    lines, errors = [], []
+    lay = LAYOUT.get(engine) or {}
+    fields = [(f["key"], f["label"]) for f in (lay.get("bars") or [])]
+    t = lay.get("ties")
+    if t:
+        fields.append((t[2], t[1].replace(u" (مم)", u"")))
+    for key, label in fields:
+        raw = u"%s" % (values.get(key) if values.get(key) is not None else u"",)
+        if u"@" not in raw:
+            continue
+        clear = _clear_mm(els[0]) if els else None
+        seg, ok = segments_preview(raw, clear, label)
+        lines.extend(seg)
+        if not ok:
+            errors.extend([u"%s: %s" % (label, x) for x in seg])
+    return lines, errors
+
+
 def apply(doc, els, engine, values, log=None):
     """يحوّل قيم الفورم لصيغة قياسية ويكتبها على العناصر في بارامترات STRUCTRA.
 
@@ -258,6 +407,31 @@ def apply(doc, els, engine, values, log=None):
     from structra import validate as _val
     for f in lay.get("bars") or []:
         raw = values.get(f["key"])
+        raw_txt = u"%s" % (raw if raw is not None else u"",)
+        if u"@" in raw_txt:
+            #  صيغة مسافة@طول: العدد بيتحسب من طول كل عنصر
+            per_el = []
+            for el in (els or [])[:50]:
+                clear = _clear_mm(el)
+                r = parse_segments(raw_txt, clear)
+                if r["errors"]:
+                    errors.extend([u"%s: %s" % (f["label"], e) for e in r["errors"]])
+                    break
+                if r["total_count"]:
+                    per_el.append(r["total_count"])
+            if per_el:
+                dia = None
+                m = re.search(r"T\s*(\d{1,2})", raw_txt.upper())
+                if m:
+                    dia = float(m.group(1))
+                sp = {"dia_mm": dia, "count": max(per_el),
+                      "spacing_mm": parse_segments(raw_txt, _clear_mm(els[0]) if els else None)["segments"][0]["spacing_mm"]
+                      if parse_segments(raw_txt, _clear_mm(els[0]) if els else None)["segments"] else None}
+                specs[f["key"]] = sp
+                spec_text[f["param"]] = text_of(sp)
+                lines.append(u"- %s: %s (من صيغة المسافات: حتى %d سيخ في العنصر)"
+                             % (f["label"], label_of(sp), max(per_el)))
+                continue
         sp, errs = _val.bars(raw, f["label"], required=bool(f.get("required")))
         errors.extend(errs)
         if sp:

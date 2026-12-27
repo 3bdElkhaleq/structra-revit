@@ -150,6 +150,55 @@ BBS_COLS_NARROW = [
 ]
 
 
+def diameter_totals(rows):
+    """إجماليات لكل قطر + إجمالي عام، محسوبة من نفس صفوف العلامات.
+
+    مفيش حساب تاني: بنجمع الطول والعدد والوزن اللي في الصفوف نفسها،
+    فالرقمين مستحيل يختلفوا.
+    """
+    per = {}
+    tot_len = tot_cnt = tot_kg = 0.0
+    for r in rows or []:
+        try:
+            dia = u"%s" % (r.get("dia") or u"")
+            L = float(r.get("length") or 0)
+            n = float(r.get("count") or 0)
+            w = float(r.get("weight") or 0)
+        except Exception:
+            continue
+        if not dia or L <= 0 or n <= 0:
+            continue
+        #  بنجمع الأرقام المطبوعة نفسها (الطول الكلي والوزن) مش بنعيد حسابها،
+        #  عشان الإجمالي مايختلفش أبداً عن مجموع العلامات بسبب التقريب.
+        try:
+            printed_m = float(r.get("total"))
+        except Exception:
+            printed_m = L * n / 1000.0
+        d = per.setdefault(dia, {"dia": dia, "length_m": 0.0, "count": 0, "weight_kg": 0.0})
+        d["length_m"] += printed_m
+        d["count"] += int(n)
+        d["weight_kg"] += w
+        tot_len += printed_m
+        tot_cnt += int(n)
+        tot_kg += w
+    out = [per[k] for k in sorted(per.keys())]
+    return out, {"length_m": tot_len, "count": int(tot_cnt), "weight_kg": tot_kg}
+
+
+def totals_rows(rows):
+    """صفوف جدول الإجماليات جاهزة للرسم/التقرير (نفس شكل صفوف العلامات)."""
+    per, grand = diameter_totals(rows)
+    out = []
+    for d in per:
+        out.append({"mark": u"إجمالي %s" % (d["dia"],), "dia": d["dia"], "length": u"—",
+                    "count": u"%d" % (d["count"],), "total": u"%.1f" % (d["length_m"],),
+                    "weight": u"%.1f" % (d["weight_kg"],)})
+    out.append({"mark": u"الإجمالي العام", "dia": u"—", "length": u"—",
+                "count": u"%d" % (grand["count"],), "total": u"%.1f" % (grand["length_m"],),
+                "weight": u"%.1f" % (grand["weight_kg"],)})
+    return out, grand
+
+
 def bbs_table(rect, rows):
     """جدول BBS: عنوان + صفوف، والعرض الكلي = عرض المستطيل.
 

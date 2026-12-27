@@ -756,7 +756,9 @@ def _draw_sheet_legacy(sheet, spec, el=None, notes=None):
     note(sheet, shapes_rect[2] - 2.0, shapes_rect[3] - 6.0, u"الشكل", _TXT_NOTE_NAME,
          align=_ALIGN_RIGHT)
     bbs_rect = (shapes_rect[2], bbs_rect[1], bbs_rect[2], bbs_rect[3])
-    rows = _bbs_rows(el) if el is not None else []
+    mark_rows = _bbs_rows(el) if el is not None else []
+    tot_rows, _grand = sheet_layout.totals_rows(mark_rows) if mark_rows else ([], {})
+    rows = mark_rows + tot_rows
     tbl = sheet_layout.bbs_table(bbs_rect, rows)
     note(sheet, bbs_rect[2] - 2.0, bbs_rect[3] - 7.0, tbl["title"], _TXT_TITLE_NAME,
          align=_ALIGN_RIGHT)
@@ -853,6 +855,7 @@ def geom_from_element(el, spec=None, notes=None):
             "cover": float(CONFIG.get("cover_mm") or 40.0), "bars": bars,
             "levels": [], "notes": notes or [],
             "bbs": _bbs_rows(el) if el is not None else [],
+            "bbs_totals": sheet_layout.totals_rows(_bbs_rows(el)) if el is not None else ([], {}),
             "meta": {"project": _clip(spec.get("project") or CONFIG.get("project_name") or u"—", 22),
                      "element": _clip(spec.get("title_ar") or u"—", 22),
                      "scale": u"1:%d" % (spec.get("scale") or 0,),

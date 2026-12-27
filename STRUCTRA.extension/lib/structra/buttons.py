@@ -124,6 +124,29 @@ def run(engine, fields, title, note=u"", needs_selection=True, show_report=True,
         warns = []
 
 
+    # ---- معاينة صيغة المسافات (100@1400 / 100@%33) قبل أي رسم أو كتابة
+    try:
+        from structra import rebar as _rbp
+        if engine in _rbp.REBAR_ENGINES:
+            _pv, _pe = _rbp.segments_preview_all(values, els, engine)
+            if _pe:
+                report.warn(u"مش فاهم حقول المسافات دي:\n- " + u"\n- ".join(_pe) +
+                            u"\n\nاكتب: مسافة@طول (100@1400)، أو مسافة@%نسبة (100@%33)، "
+                            u"أو أكتر من جزء بفاصلة.")
+                return None
+            if _pv:
+                from System.Windows.Forms import MessageBox, MessageBoxButtons, MessageBoxIcon, DialogResult
+                _txt = u"قراءة المسافات قبل التنفيذ:\n\n" + u"\n".join(_pv) + u"\n\nأكمّل؟"
+                if MessageBox.Show(_txt, u"STRUCTRA — مسافات التسليح",
+                                   MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes:
+                    report.warn(u"اتلغى: مفيش أي حديد اترسم.")
+                    return None
+    except Exception as _ex:
+        try:
+            sessionlog.exc(engine, u"معاينة المسافات", _ex)
+        except Exception:
+            pass
+
     # ---- التسليح: نحول اللي المهندس كتبه لصيغة قياسية ونكتبه على العناصر
     rebar_lines, rebar_derived = [], u""
     try:
