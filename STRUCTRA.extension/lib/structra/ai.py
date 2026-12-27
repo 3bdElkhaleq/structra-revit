@@ -60,6 +60,50 @@ def _warn(msg):
             pass
 
 
+LOCAL_HOSTS = (u"localhost", u"127.0.0.1", u"::1", u"[::1]", u"0.0.0.0")
+LAN_PREFIXES = (u"10.", u"192.168.")
+
+
+def _is_private_host(host):
+    """عنوان محلي أو شبكة داخلية: localhost, 10/8, 172.16/12, 192.168/16."""
+    h = (host or u"").strip().lower()
+    if not h:
+        return False
+    if h in LOCAL_HOSTS:
+        return True
+    if h.startswith(LAN_PREFIXES):
+        return True
+    if h.startswith(u"172."):
+        try:
+            return 16 <= int(h.split(u".")[1]) <= 31
+        except Exception:
+            return False
+    return False
+
+
+def endpoint_rule(endpoint):
+    """(مسموح؟, السبب) — https دايماً، وhttp للشبكة المحلية/الداخلية بس."""
+    try:
+        from urllib.parse import urlparse
+        u = urlparse(endpoint or u"")
+    except Exception:
+        return False, u"مرفوض: الـendpoint مش URL مفهوم"
+    host = u.hostname or u""
+    if u.scheme == "https" and host:
+        return True, u"قاعدة https: عنوان عام مشفّر (%s)" % (host,)
+    if u.scheme == u"http":
+        if _is_private_host(host):
+            return True, u"قاعدة http المحلي: %s عنوان محلي/شبكة داخلية" % (host,)
+        return False, (u"مرفوض: %s عنوان عام على http — المفتاح مش بيتبعت غير مشفّر. "
+                       u"استخدم https أو عنوان محلي/شبكة داخلية" % (host or u"?",))
+    return False, u"مرفوض: لازم https أو http على عنوان محلي (%s)" % ((endpoint or u"فاضي")[:40],)
+
+
+def _endpoint_ok(endpoint):
+    """مسموح؟ (للتوافق مع النداءات القديمة)."""
+    return endpoint_rule(endpoint)[0]
+
+
 def _call_model(prompt, timeout=20):
     """نداء واحد للموديل — بس لو مفعّل. بيرجع نص أو None."""
     ok, why = available()
@@ -67,9 +111,11 @@ def _call_model(prompt, timeout=20):
         return None
     s = settings()
     endpoint = (s.get("endpoint") or u"").strip()
-    if not endpoint.lower().startswith("https://"):
-        _warn(u"مرفوض: الـendpoint لازم https — المفتاح مش بيتبعت على اتصال غير مشفّر (%s)" % (endpoint or u"فاضي",))
+    allowed, rule_why = endpoint_rule(endpoint)
+    if not allowed:
+        _warn(rule_why)
         return None
+    _warn(u"اتصال الموديل: %s" % (rule_why,))
     try:
         import urllib.request
         body = json.dumps({

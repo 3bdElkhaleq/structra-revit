@@ -7,6 +7,7 @@
   - كتابة صافي المستحق على العناصر لما المصدر يبقى الموديل.
 التأمين والدفعة المقدمة مدخلات من الفورم — مش أرقام مخترعة.
 """
+from structra.revit_compat import element_id_int
 import os
 
 from Autodesk.Revit.DB import *
@@ -167,7 +168,7 @@ def _export(out, cert_rows):
     if CONFIG.get("export_pdf", False):
         sh = out.get("sheet")
         if sh is not None:
-            good, msg = sheet_out.export_pdf(doc, folder, [sh.Id.IntegerValue],
+            good, msg = sheet_out.export_pdf(doc, folder, [element_id_int(sh.Id)],
                                              u"STRUCTRA_certificate")
             (ok if good else warn)(u"PDF: %s" % (msg,))
 

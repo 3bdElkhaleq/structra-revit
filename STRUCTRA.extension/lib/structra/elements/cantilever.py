@@ -1,3 +1,4 @@
+from structra.revit_compat import element_id_int
 # -*- coding: utf-8 -*-
 # ============================================================================
 #  تسليح الكوابيل
@@ -117,7 +118,7 @@ _BEND_DONE = {}
 
 def structra_mark(host):
     try:
-        return u"{}{}".format(STRUCTRA_PREFIX, host.Id.IntegerValue)
+        return u"{}{}".format(STRUCTRA_PREFIX, element_id_int(host.Id))
     except Exception:
         return STRUCTRA_PREFIX + u"?"
 
@@ -572,7 +573,7 @@ def reinforce_beam(el):
     try:
         is_floor = False
         if el.Category is not None:
-            is_floor = (el.Category.Id.IntegerValue ==
+            is_floor = (element_id_int(el.Category.Id) ==
                         int(getattr(BuiltInCategory, "OST_Floors", -1)))
     except Exception:
         is_floor = False

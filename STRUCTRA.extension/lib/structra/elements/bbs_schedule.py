@@ -1,3 +1,4 @@
+from structra.revit_compat import element_id_int
 # -*- coding: utf-8 -*-
 # ============================================================================
 #  جدول التسليح BBS
@@ -256,7 +257,7 @@ def main():
                 existing = None
                 for e in FilteredElementCollector(doc, sheet.Id).OfClass(ScheduleSheetInstance).ToElements():
                     try:
-                        if e.ScheduleId.IntegerValue == sched.Id.IntegerValue:
+                        if element_id_int(e.ScheduleId) == element_id_int(sched.Id):
                             existing = e
                     except Exception:
                         pass

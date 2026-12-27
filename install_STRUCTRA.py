@@ -59,13 +59,15 @@ def main():
         return 0
     import time
     stamp = time.strftime("%Y%m%d-%H%M%S")
+    #  النسخ الاحتياطية بره مجلد Extensions — عشان pyRevit ميحمّلهاش كإضافة مكررة
+    backup_base = os.path.join(os.path.expanduser("~"), "Documents", "STRUCTRA", "backups")
     for name in EXTENSIONS:
         src = os.path.join(HERE, name)
         if not os.path.isdir(src):
             log(u"%s مش موجود في حزمة التثبيت — اتجاهل." % (name,))
             continue
         dst = os.path.join(target, name)
-        backup_root = os.path.join(target, "_STRUCTRA_backup_%s" % (stamp,), name)
+        backup_root = os.path.join(backup_base, "_STRUCTRA_backup_%s" % (stamp,), name)
         copied = backed = 0
         try:
             for root, dirs, files in os.walk(src):
@@ -98,7 +100,7 @@ def main():
                     except Exception as e:
                         log(u"نسخ %s فشل: %s — كمّلنا." % (f, e))
             log(u"%s: اتنسخ %d ملف فوق الموجود (مفيش حذف). نسخة احتياطية لـ %d ملف متغيّر في %s"
-                % (name, copied, backed, os.path.join(target, "_STRUCTRA_backup_%s" % (stamp,))))
+                % (name, copied, backed, os.path.join(backup_base, "_STRUCTRA_backup_%s" % (stamp,))))
             if name == "PyRebar.extension":
                 log(u"PyRebar اتثبت: أداة مراجعة حديد التسليح — بتكشف الأسياخ القصيرة/الطويلة، "
                     u"المكررة، والمخفية، وتعدّد بالقطر، وتحسب الكتلة ونسبة الحديد للخرسانة. "

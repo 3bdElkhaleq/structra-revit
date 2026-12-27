@@ -10,6 +10,7 @@
   - أي باب/شباك مش لاقي حيطة بيتكتب في قايمة «مش متأكد» — مفيش تخمين.
   - المقاسات بتتقري من العنصر نفسه (Width/Height/Sill)، ومفيش قيمة افتراضية.
 """
+from structra.revit_compat import element_id_int
 from structra.units import MM_PER_FT
 import math
 
@@ -328,12 +329,12 @@ def _stamp_walls(insts, all_walls):
             w, _how = find_wall(inst, all_walls)
             if w is None:
                 continue
-            counts[w.Id.IntegerValue] = counts.get(w.Id.IntegerValue, 0) + 1
+            counts[element_id_int(w.Id)] = counts.get(element_id_int(w.Id), 0) + 1
         tr = Transaction(doc, u"STRUCTRA data")
         tr.Start()
         try:
             for w in all_walls:
-                n = counts.get(w.Id.IntegerValue)
+                n = counts.get(element_id_int(w.Id))
                 if not n:
                     continue
                 sp.write(w, {u"STRUCTRA_Element_Type": u"Wall",

@@ -6,6 +6,7 @@
 الأبعاد والمناسيب بتترسم كنصوص وخطوط على الشيت، والحديد بيتحاول يتعلّم عليه
 بـIndependentTag؛ لو الواجهة مش متاحة في النسخة، الكولات بتتكتب كنص والتقرير بيقول كده.
 """
+from structra.revit_compat import element_id_int
 from structra.logs import swallowed
 from structra.units import MM_PER_FT
 import os
@@ -1130,7 +1131,7 @@ def main():
                     tagged += _tag_rebars(v, rebars, el)
             draw_sheet(sh, spec, el, notes=drawing_notes(spec))
             made += 1
-            made_sheets.append(sh.Id.IntegerValue)
+            made_sheets.append(element_id_int(sh.Id))
             rows.append([number, spec["title_ar"],
                          u"%s (%d عرض)" % (u"تم" if views else u"شيت بدون عرض", len(views)),
                          u"%d" % (len(spec["callouts"]),),

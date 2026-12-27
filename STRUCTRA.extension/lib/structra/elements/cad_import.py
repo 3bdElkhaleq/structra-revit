@@ -4,6 +4,7 @@
 المرحلة الأولى من خط الأنابيب: قراءة الرسم → خريطة لايرات (محفوظة/كلمات/موديل
 اختياري) → استخراج → بناء → تقرير بكل لاير واللي اتخطى وليه.
 """
+from structra.revit_compat import element_id_int
 from structra.units import MM_PER_FT
 import os
 
@@ -234,7 +235,7 @@ def _symbol_by_category(bic, names):
         for sym in FilteredElementCollector(doc).OfClass(FamilySymbol).ToElements():
             try:
                 cat = sym.Category
-                if cat is None or cat.Id.IntegerValue != int(getattr(bic, "value__", bic)):
+                if cat is None or element_id_int(cat.Id) != int(getattr(bic, "value__", bic)):
                     continue
                 nm = (sym.Name or u"").strip()
                 if names and not any(x.lower() in nm.lower() for x in names):

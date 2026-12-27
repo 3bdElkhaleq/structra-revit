@@ -5,6 +5,7 @@
 التصدير بتاع ريفيت، وملف .bcf جاهز يفتح في Solibri / Navisworks / BIMcollab.
 استيراد: بيقرا الموضوعات ويعرضها ويكتبها على العناصر المطابقة.
 """
+from structra.revit_compat import element_id_int
 import os
 import uuid
 
@@ -54,7 +55,7 @@ def _label(el):
         nm = el.Name or u""
     except Exception:
         pass
-    return u"%s %s" % (t, nm) if t else (nm or u"Element %s" % (el.Id.IntegerValue,))
+    return u"%s %s" % (t, nm) if t else (nm or u"Element %s" % (element_id_int(el.Id),))
 
 
 def selected():

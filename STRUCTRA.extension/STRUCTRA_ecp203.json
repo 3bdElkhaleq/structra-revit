@@ -1,0 +1,38 @@
+{
+  "_about": "معاملات حساب طول التماسك Ld (ECP 203). كل قيمة ليها status: verified = من صفحات الكود اللي اتراجعت، secondary = من مصدر ثانوي (مش نص الكود الرسمي)، unverified = مش متأكد — راجعها مع الكود قبل الاعتماد.",
+  "gamma_s": {"value": 1.15, "status": "verified", "source": "صفحات مرجع صاحب الشغل (معادلة 4-56)"},
+  "eta": {
+    "top_bar_value": 1.3,
+    "normal_value": 1.0,
+    "top_bar_min_cover_below_mm": 300,
+    "status": "verified",
+    "source": "صفحات مرجع صاحب الشغل (شرح η)"
+  },
+  "fbu": {
+    "formula": "0.30 * sqrt(fcu / gamma_c)",
+    "gamma_c": 1.5,
+    "status": "secondary",
+    "source": "مصدر ثانوي (تعليق على طلب دمج في مستودع أكواد هندسية) — مش نص الكود الرسمي"
+  },
+  "beta": {
+    "deformed_tension": 0.75,
+    "plain_tension": 1.0,
+    "deformed_compression": 0.45,
+    "status": "secondary",
+    "source": "مصدر ثانوي — لازم يتراجع مع جدول الكود"
+  },
+  "alpha": {
+    "straight_end": 1.0,
+    "status": "secondary",
+    "source": "مصدر ثانوي — باقي حالات النهاية (خطاف/ثني) غير متاحة"
+  },
+  "min_ld": {
+    "rule": "max(40 * phi, 300 mm)",
+    "status": "secondary",
+    "source": "مصدر ثانوي — لازم يتراجع"
+  },
+  "lap_splice": {
+    "note": "معامل الوصلات في الأداة (1.5 و1.7) مش متوافق مع مصدر ثانوي (1.3 Ld) — مش متأكد",
+    "status": "unverified"
+  }
+}

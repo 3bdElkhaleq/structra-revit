@@ -157,8 +157,9 @@ def setup(doc, shared_file=u""):
 def write(el, values, bad_types=None):
     """يكتب القيم على العنصر. values = {اسم البارامتر: قيمة}.
 
-    بيرجع (عدد اللي اتكتب, قائمة اللي مش موجود, قائمة اللي نوعه غلط).
-    «مش موجود» و«النوع غلط» حاجتين مختلفتين — الخلط بينهم بيضلّل التشخيص.
+    بيرجع (عدد اللي اتكتب, قائمة اللي مش موجود).
+    القيم اللي اترفضت (نوع/وحدة/قراءة فقط) مش بتضيع: بتتسجل في REJECTED
+    ويقراها التقرير بـ take_rejected(). ولو bad_types اتبعت، بتتضاف فيه برضه.
     """
     done, missing, wrong = 0, [], []
     for name, val in (values or {}).items():
@@ -180,9 +181,22 @@ def write(el, values, bad_types=None):
             #  البارامتر موجود بس القيمة اترفضت (نوع/وحدة/قراءة فقط)
             log_warn(u"كتابة %s = %r مرفوضة (البارامتر موجود): %s" % (name, val, ex))
             wrong.append(name)
+    if wrong:
+        REJECTED.extend(wrong)
     if bad_types is not None:
         bad_types.extend(wrong)
     return done, missing
+
+
+#  أسماء البارامترات اللي اترفضت في الكتابة منذ آخر take_rejected()
+REJECTED = []
+
+
+def take_rejected():
+    """يرجّع الأسماء المرفوضة ويفضّي القائمة (للتقرير)."""
+    out = list(REJECTED)
+    del REJECTED[:]
+    return out
 
 
 def read(el):

@@ -1,3 +1,4 @@
+from structra.revit_compat import element_id_int
 # -*- coding: utf-8 -*-
 # ============================================================================
 #  المناسيب والمحاور
@@ -84,7 +85,7 @@ def plans_of_level(level):
                 if v.IsTemplate:
                     continue
                 g = v.GenLevel
-                if g is not None and g.Id.IntegerValue == level.Id.IntegerValue:
+                if g is not None and element_id_int(g.Id) == element_id_int(level.Id):
                     out.append(v)
             except Exception:
                 pass

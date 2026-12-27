@@ -1,3 +1,4 @@
+from structra.revit_compat import element_id_int
 # -*- coding: utf-8 -*-
 # ============================================================================
 #  حساب الشدات
@@ -55,9 +56,23 @@ STRUCTRA_PREFIX = u"STRUCTRA-"
 _BEND_DONE = {}
 
 
+
+def _is_area_param(prm):
+    """True لو البارامتر وحدته مساحة (قدم² داخلياً). الافتراضي False: رقم عادي بالمتر المربع."""
+    try:
+        from Autodesk.Revit.DB import SpecTypeId
+        return prm.Definition.GetDataType() == SpecTypeId.Area
+    except Exception:
+        pass
+    try:
+        from Autodesk.Revit.DB import UnitType
+        return prm.Definition.UnitType == UnitType.UT_Area
+    except Exception:
+        return False
+
 def structra_mark(host):
     try:
-        return u"{}{}".format(STRUCTRA_PREFIX, host.Id.IntegerValue)
+        return u"{}{}".format(STRUCTRA_PREFIX, element_id_int(host.Id))
     except Exception:
         return STRUCTRA_PREFIX + u"?"
 
@@ -219,7 +234,7 @@ def category_name(el):
 
 def bic_of(el):
     try:
-        return el.Category.Id.IntegerValue
+        return element_id_int(el.Category.Id)
     except Exception:
         return None
 
@@ -359,8 +374,11 @@ def main():
                 if prm is not None:
                     try:
                         if prm.StorageType == StorageType.Double:
-                            #  المساحة محسوبة بالمتر المربع، والبارامتر وحدته قدم²
-                            prm.Set(m2_to_internal(area))
+                            #  المساحة بالمتر المربع. التحويل لقدم² بس لو البارامتر نوعه مساحة فعلاً
+                            if _is_area_param(prm):
+                                prm.Set(m2_to_internal(area))
+                            else:
+                                prm.Set(float(area))
                             wrote += 1
                         elif prm.StorageType == StorageType.String:
                             prm.Set(fmt(area, 2))

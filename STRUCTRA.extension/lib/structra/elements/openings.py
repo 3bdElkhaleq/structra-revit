@@ -1,3 +1,4 @@
+from structra.revit_compat import element_id_int
 # -*- coding: utf-8 -*-
 # ============================================================================
 #  الفتحات
@@ -86,7 +87,7 @@ def floor_at(level, x, y, tol):
         if bb[0] - tol <= x <= bb[2] + tol and bb[1] - tol <= y <= bb[3] + tol:
             try:
                 lid = e.LevelId
-                if lid is not None and lid.IntegerValue != level.Id.IntegerValue:
+                if lid is not None and element_id_int(lid) != element_id_int(level.Id):
                     continue
             except Exception:
                 pass

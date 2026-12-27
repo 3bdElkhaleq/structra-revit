@@ -5,6 +5,7 @@
 Drafting View باسم ثابت وعلى شيت برقم المستند، ويتصدّر PDF لو المجلد متحدد.
 التشغيل التاني على نفس الرقم بيحدّث المستند (مفيش نسخة تانية).
 """
+from structra.revit_compat import element_id_int
 
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Architecture import *
@@ -118,7 +119,7 @@ def main():
 
     folder = CONFIG.get("export_folder") or u""
     if folder and CONFIG.get("export_pdf", False) and out.get("sheet") is not None:
-        good, msg = sheet_out.export_pdf(doc, folder, [out["sheet"].Id.IntegerValue], num)
+        good, msg = sheet_out.export_pdf(doc, folder, [element_id_int(out["sheet"].Id)], num)
         (ok if good else warn)(u"PDF: %s" % (msg,))
     elif not folder:
         info(u"مفيش مجلد تصدير — المستند جوه ريفيت بس. حدّد مجلد لو عايز PDF.")

@@ -4,6 +4,7 @@
 الاتنين بيرجعوا نفس الشكل (بنود) عشان محرك المستخلص والتعاقدي/المنفذ ومقاول
 الباطن يشتغلوا على أي مصدر. مفيش أرقام بتتخترع: أي خانة ناقصة بتترجع في الأخطاء.
 """
+from structra.revit_compat import element_id_int
 import os
 
 from structra import boq, mapping, sheet_out
@@ -47,12 +48,12 @@ def from_model(doc):
         ret = sheet_out.get_num(el, [u"STRUCTRA_Retention"], None)
         sub = sheet_out.get_txt(el, [u"STRUCTRA_Subcontractor"], u"").strip()
         if cq is None or rate is None:
-            errors.append(u"العنصر %s: الكمية المتعاقد أو الفئة مش مكتوبة عليه" % (el.Id.IntegerValue,))
+            errors.append(u"العنصر %s: الكمية المتعاقد أو الفئة مش مكتوبة عليه" % (element_id_int(el.Id),))
             continue
         items.append({"item": item, "unit": unit or u"—", "contract_qty": cq, "rate": rate,
                       "executed_qty": ex_q, "previous_qty": prev, "month_qty": None,
                       "deductions": ded, "retention": ret, "subcontractor": sub,
-                      "notes": u"", "row": el.Id.IntegerValue})
+                      "notes": u"", "row": element_id_int(el.Id)})
     return (items, errors)
 
 

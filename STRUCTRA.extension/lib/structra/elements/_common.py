@@ -8,6 +8,7 @@
 LOG: كل محرك بيعيّن الليسته بتاعته بـ _common.set_log(LOG) في أول run()،
 فالتقرير بيرجع من نفس المحرك.
 """
+from structra.revit_compat import element_id_int
 
 import math
 
@@ -56,7 +57,7 @@ _BEND_DONE = {}
 
 def structra_mark(host):
     try:
-        return u"{}{}".format(STRUCTRA_PREFIX, host.Id.IntegerValue)
+        return u"{}{}".format(STRUCTRA_PREFIX, element_id_int(host.Id))
     except Exception:
         return STRUCTRA_PREFIX + u"?"
 
@@ -326,7 +327,7 @@ def symbols_of(bic):
         col = FilteredElementCollector(doc).OfClass(FamilySymbol)
         for s in col.ToElements():
             try:
-                if s.Category is not None and s.Category.Id.IntegerValue == int(bic.value__):
+                if s.Category is not None and element_id_int(s.Category.Id) == int(bic.value__):
                     out.append(s)
             except Exception:
                 pass
@@ -629,7 +630,7 @@ def titleblock_symbols():
         for s in FilteredElementCollector(doc).OfClass(FamilySymbol).ToElements():
             try:
                 if s.Category is not None and \
-                        s.Category.Id.IntegerValue == int(BuiltInCategory.OST_TitleBlocks.value__):
+                        element_id_int(s.Category.Id) == int(BuiltInCategory.OST_TitleBlocks.value__):
                     out.append(s)
             except Exception:
                 pass
@@ -769,7 +770,7 @@ def doc_key(d=None):
         except Exception:
             parts.append(u"")
     try:
-        parts.append(u"%s" % (d.Id.IntegerValue,))
+        parts.append(u"%s" % (element_id_int(d.Id),))
     except Exception:
         try:
             parts.append(u"%s" % (d.Id,))

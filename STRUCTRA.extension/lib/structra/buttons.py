@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """تشغيل زرار: تحقق من الاختيار -> فورم -> تحويل القيم -> المحرك -> تقرير."""
+from structra.revit_compat import element_id_int
 
 from structra import bridge, ui, report
 from structra import sessionlog
@@ -67,7 +68,7 @@ def run(engine, fields, title, note=u"", needs_selection=True, show_report=True,
         _ids = []
         for _e in els:
             try:
-                _ids.append(_e.Id.IntegerValue)
+                _ids.append(element_id_int(_e.Id))
             except Exception:
                 continue
         sessionlog.start(engine, title=title, selected=len(els), ids=_ids[:60])

@@ -6,6 +6,7 @@ STRUCTRA_StartDate / STRUCTRA_FinishDate بصيغة YYYY-MM-DD، والتكلف�
 STRUCTRA_Cost. أي عنصر ناقص بياناته بيتكتب في التقرير — مفيش تاريخ مخترع.
 الحالة بتتحسب بالنسبة لتاريخ مرجعي (as_of) بتحدده انت.
 """
+from structra.revit_compat import element_id_int
 import datetime
 import os
 
@@ -87,7 +88,7 @@ def main():
             finish = parse_date(sheet_out.get_txt(el, [u"STRUCTRA_FinishDate"], u""))
             cost = sheet_out.get_num(el, [u"STRUCTRA_Cost"], None)
             mark = sheet_out.get_txt(el, [u"Mark", u"العلامة", u"STRUCTRA_Mark"], u"").strip()
-            label = mark or u"%s" % (el.Id.IntegerValue,)
+            label = mark or u"%s" % (element_id_int(el.Id),)
             status = u""
             dur = None
             if start and finish:

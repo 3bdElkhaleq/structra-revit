@@ -7,6 +7,7 @@
   «متخطى» بسببه — مفيش تكديس.
 - النص من علامة السيخ في الموديل (نفس اللي في BBS).
 """
+from structra.revit_compat import element_id_int
 from structra.logs import swallowed
 from structra.units import MM_PER_FT
 from Autodesk.Revit.DB import *
@@ -126,7 +127,7 @@ def _rebars_for(hosts):
     hosts_ids = set()
     for h in hosts:
         try:
-            hosts_ids.add(h.Id.IntegerValue)
+            hosts_ids.add(element_id_int(h.Id))
         except Exception:
             continue
     out = []
@@ -134,7 +135,7 @@ def _rebars_for(hosts):
         for rb in FilteredElementCollector(doc).OfClass(Rebar).ToElements():
             try:
                 hid = rb.GetHostId()
-                hv = hid.IntegerValue
+                hv = element_id_int(hid)
             except Exception:
                 hv = None
             if not hosts_ids or hv in hosts_ids:
@@ -146,12 +147,12 @@ def _rebars_for(hosts):
 
 def _host_of(rb, hosts):
     try:
-        hid = rb.GetHostId().IntegerValue
+        hid = element_id_int(rb.GetHostId())
     except Exception:
         return None
     for h in hosts:
         try:
-            if h.Id.IntegerValue == hid:
+            if element_id_int(h.Id) == hid:
                 return h
         except Exception:
             continue
@@ -268,7 +269,7 @@ def tag_view(document, view, rebars, host_box=None, max_tags=None,
             if cl is None:
                 continue
             bars.append({
-                "id": rb.Id.IntegerValue,
+                "id": element_id_int(rb.Id),
                 "mark": _mark_of(rb),
                 "p1": _to_plane((cl[0].X, cl[0].Y, cl[0].Z), plane),
                 "p2": _to_plane((cl[1].X, cl[1].Y, cl[1].Z), plane),
@@ -278,7 +279,7 @@ def tag_view(document, view, rebars, host_box=None, max_tags=None,
                     "bars": 0}
         #  إعادة التشغيل: بنسجّل على السيخ نفسه إنه اتعلّم في العرض ده
         existing = set()
-        vid = u"%s" % (view.Id.IntegerValue,)
+        vid = u"%s" % (element_id_int(view.Id),)
         for b in bars:
             try:
                 p = b["_el"].LookupParameter(u"STRUCTRA_Tag_View")
@@ -289,7 +290,7 @@ def tag_view(document, view, rebars, host_box=None, max_tags=None,
         try:
             for t in FilteredElementCollector(doc).OfClass(IndependentTag).ToElements():
                 try:
-                    existing.add(t.TaggedLocalElementId.IntegerValue)
+                    existing.add(element_id_int(t.TaggedLocalElementId))
                 except Exception:
                     continue
         except Exception as _ex:
@@ -361,7 +362,7 @@ def main():
         p1 = _to_plane((cl[0].X, cl[0].Y, cl[0].Z), plane)
         p2 = _to_plane((cl[1].X, cl[1].Y, cl[1].Z), plane)
         host = _host_of(rb, hosts)
-        bars.append({"id": rb.Id.IntegerValue, "mark": _mark_of(rb),
+        bars.append({"id": element_id_int(rb.Id), "mark": _mark_of(rb),
                      "p1": p1, "p2": p2, "_el": rb, "mra_ok": True})
         if host is not None:
             by_host.setdefault(id(host), (host, []))[1].append(bars[-1])

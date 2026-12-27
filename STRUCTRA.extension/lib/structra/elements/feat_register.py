@@ -1,0 +1,102 @@
+# -*- coding: utf-8 -*-
+"""سجل الرسومات + أسماء تصدير PDF/DWG + تصدير فعلي للمجلد اللي المستخدم يختاره."""
+import os
+
+from structra.elements._common import ok, info, warn, err
+from structra import drawing_register
+
+
+def _sheets(doc):
+    from Autodesk.Revit.DB import FilteredElementCollector, ViewSheet
+    out = []
+    for s in FilteredElementCollector(doc).OfClass(ViewSheet).ToElements():
+        try:
+            if s.IsPlaceholder:
+                continue
+        except Exception:
+            pass
+        out.append({"number": s.SheetNumber, "name": s.Name,
+                    "revision": u"", "scale": u"", "_el": s})
+    return out
+
+
+def run(doc, uidoc, ov):
+    ov = ov or {}
+    sheets = _sheets(doc)
+    lines = [u"# سجل الرسومات", u""]
+    if not sheets:
+        lines.append(u"مفيش لوحات في الموديل — اعمل لوحة الأول.")
+        return u"\n".join(lines)
+    rows = drawing_register.build_register(sheets)
+    lines.append(u"عدد اللوحات: %d" % (len(rows),))
+    lines.append(u"")
+    lines.append(u"| # | رقم اللوحة | الاسم | ملف PDF | ملف DWG |")
+    lines.append(u"|---|---|---|---|---|")
+    for i, r in enumerate(rows, 1):
+        lines.append(u"| %d | %s | %s | %s | %s |" % (i, r.get("number"), r.get("name"),
+                                                      r.get("pdf_name"), r.get("dwg_name")))
+    plan = drawing_register.export_plan(rows)
+    folder = (ov.get("folder") or u"").strip()
+    do_export = bool(ov.get("export"))
+    if not do_export:
+        lines.append(u"")
+        lines.append(u"التصدير مطلوب ولا لأ: **لأ** — دي الأسماء بس. لو عايز يصدّر، فعّل «تصدير» وحدد المجلد.")
+        return u"\n".join(lines)
+    if not folder:
+        lines.append(u"")
+        lines.append(u"مفيش مجلد محدد — التصدير ماتعملش. حدد مجلد في الفورم.")
+        warn(u"سجل الرسومات: مفيش مجلد تصدير")
+        return u"\n".join(lines)
+    try:
+        os.makedirs(folder, exist_ok=True)
+    except Exception as ex:
+        lines.append(u"مش قادر أعمل المجلد: %s" % (ex,))
+        return u"\n".join(lines)
+    from Autodesk.Revit.DB import PDFExportOptions, DWGExportOptions
+    done, failed = [], []
+    try:
+        pdf = PDFExportOptions()
+        try:
+            pdf.FileName = u""
+        except Exception:
+            pass
+        names = [r.get("pdf_name") for r in rows]
+        ids = []
+        from System.Collections.Generic import List as _List
+        from Autodesk.Revit.DB import ElementId
+        for r in rows:
+            try:
+                ids.append(r["_el"].Id)
+            except Exception:
+                pass
+        if ids:
+            doc.Export(folder, _List[ElementId](ids), pdf)
+            done.extend(names)
+    except Exception as ex:
+        failed.append(u"PDF: %s" % (ex,))
+    try:
+        dwg = DWGExportOptions()
+        ids = []
+        from System.Collections.Generic import List as _List
+        from Autodesk.Revit.DB import ElementId
+        for r in rows:
+            try:
+                ids.append(r["_el"].Id)
+            except Exception:
+                pass
+        if ids:
+            doc.Export(folder, u"", _List[ElementId](ids), dwg)
+    except Exception as ex:
+        failed.append(u"DWG: %s" % (ex,))
+    lines.append(u"")
+    lines.append(u"المجلد: %s" % (folder,))
+    if done:
+        lines.append(u"اتصدّر: %d لوحة (PDF)." % (len(done),))
+    if failed:
+        lines.append(u"## اللي ماقدرتش أصدّره")
+        for f in failed:
+            lines.append(u"- %s" % (f,))
+    lines.append(u"")
+    lines.append(u"ملاحظة: أسماء الملفات جوه السجل جاهزة، لكن ريفيت بيسمّي ملفات التصدير برقم اللوحة — راجع المجلد.")
+    ok(u"سجل الرسومات: %d لوحة" % (len(rows),))
+    return u"\n".join(lines)

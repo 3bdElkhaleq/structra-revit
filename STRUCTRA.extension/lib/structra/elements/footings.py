@@ -1,3 +1,4 @@
+from structra.revit_compat import element_id_int
 # -*- coding: utf-8 -*-
 # ============================================================================
 #  تسليح القواعد المنفصلة
@@ -133,7 +134,7 @@ _BEND_DONE = {}
 
 def structra_mark(host):
     try:
-        return u"{}{}".format(STRUCTRA_PREFIX, host.Id.IntegerValue)
+        return u"{}{}".format(STRUCTRA_PREFIX, element_id_int(host.Id))
     except Exception:
         return STRUCTRA_PREFIX + u"?"
 
@@ -436,7 +437,7 @@ def apply_bend_diameter(bar_type, dia_mm):
     # الضبط الجماعي: النوع بيتظبط مرة واحدة بس (بارامتر نوع مش عنصر)
     key = None
     try:
-        key = bar_type.Id.IntegerValue
+        key = element_id_int(bar_type.Id)
     except Exception:
         key = None
     if key is not None and key in _BEND_DONE:
@@ -502,7 +503,7 @@ def reinforce_footing(el):
     try:
         cat = getattr(el, "Category", None)
         if cat is not None:
-            bic = cat.Id.IntegerValue
+            bic = element_id_int(cat.Id)
             if bic != int(getattr(BuiltInCategory, "OST_StructuralFoundation", -1)):
                 info(u"{}: العنصر مش في فئة Structural Foundations - هجرب أسلّحه زي ما هو"
                      .format(mark))

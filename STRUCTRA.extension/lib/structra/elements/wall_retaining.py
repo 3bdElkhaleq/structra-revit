@@ -1,3 +1,4 @@
+from structra.revit_compat import element_id_int
 # -*- coding: utf-8 -*-
 # ============================================================================
 #  تسليح الحوائط الساندة
@@ -106,7 +107,7 @@ _BEND_DONE = {}
 
 def structra_mark(host):
     try:
-        return u"{}{}".format(STRUCTRA_PREFIX, host.Id.IntegerValue)
+        return u"{}{}".format(STRUCTRA_PREFIX, element_id_int(host.Id))
     except Exception:
         return STRUCTRA_PREFIX + u"?"
 

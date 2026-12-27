@@ -5,6 +5,7 @@
 كل أداة معزولة — لو واحدة وقعت، الباقي بيكمل. التقرير بيقول لكل أداة:
 هتشتغل / هتتخطى وليه / وقعت ليه.
 """
+from structra.revit_compat import element_id_int
 import os
 import traceback
 
@@ -96,7 +97,7 @@ def _elements_for(doc, name):
         try:
             for el in _DB.FilteredElementCollector(doc).OfCategory(bic):
                 try:
-                    k = el.Id.IntegerValue
+                    k = element_id_int(el.Id)
                 except Exception:
                     k = id(el)
                 if k not in seen:

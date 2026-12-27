@@ -4,6 +4,7 @@
 كل رقم جاي من هندسة العنصر نفسه أو من حديد مرسوم عليه. اللي مش مقروء بيظهر
 بالسبب وبالحقل المطلوب — مفيش أرقام مخترعة ومفيش تخطي صامت.
 """
+from structra.revit_compat import element_id_int
 from structra.logs import swallowed
 from structra.units import MM_PER_FT
 import math
@@ -56,7 +57,7 @@ def _num(v, d=2):
 
 def _bic_name(el):
     try:
-        v = el.Category.Id.IntegerValue
+        v = element_id_int(el.Category.Id)
     except Exception:
         v = getattr(el, "_bic", None)
     for nm in STRUCT_BICS:
@@ -79,7 +80,7 @@ def _mark(el):
         except Exception:
             continue
     try:
-        return u"#%s" % (el.Id.IntegerValue,)
+        return u"#%s" % (element_id_int(el.Id),)
     except Exception:
         return u"?"
 
@@ -308,7 +309,7 @@ def elements(doc):
         try:
             for el in _collect(_DB.FilteredElementCollector(doc).OfCategory(bic)):
                 try:
-                    k = el.Id.IntegerValue
+                    k = element_id_int(el.Id)
                 except Exception:
                     k = id(el)
                 if k in seen:

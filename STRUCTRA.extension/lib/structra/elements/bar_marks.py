@@ -1,3 +1,4 @@
+from structra.revit_compat import element_id_int
 # -*- coding: utf-8 -*-
 # ============================================================================
 #  ترقيم الأسياخ
@@ -86,7 +87,7 @@ def hosts():
             continue
         for e in instances_of(bic):
             try:
-                eid = e.Id.IntegerValue
+                eid = element_id_int(e.Id)
             except Exception:
                 eid = id(e)
             if eid in seen:
