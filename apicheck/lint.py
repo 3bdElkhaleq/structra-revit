@@ -24,6 +24,7 @@ WORK = os.path.dirname(HERE)
 EXT = os.path.join(WORK, "STRUCTRA.extension")
 MOCK = os.path.join(WORK, "tests", "mock")
 SURFACE = os.path.join(HERE, "surface.json")
+SURFACE_GZ = os.path.join(HERE, "surface.json.gz")
 
 #  أسماء مسموحة دايمًا (builtins + ريفيت + بيئة pyRevit)
 EXTRA = set("""
@@ -52,23 +53,29 @@ def py_files(root):
     return sorted(out)
 
 
-def surface_names(path=None):
-    """بيرجع (الأسماء، سبب الفشل). سبب الفشل مش None لو الملف ناقص أو مكسور أو فاضي.
-
-    قبل كده الملف الناقص كان بيرجع مجموعة فاضية والبوابة بتعدّي من غير ما حد يعرف.
-    دلوقتي كل حالة من دول بتتحسب خطأ قاتل في main().
-    """
-    path = path or SURFACE
-    rel = os.path.relpath(path, WORK)
-    names = set()
-    if not os.path.isfile(path):
-        return names, u"سطح ريفيت 2023 (%s) مش موجود — فحص أسماء ريفيت ماتمّش" % (rel,)
+def load_surface():
+    """سطح ريفيت 2023: surface.json لو موجود، وإلا surface.json.gz. None = مفيش سطح خالص."""
     try:
-        data = json.load(io.open(path, encoding="utf-8"))
+        if os.path.exists(SURFACE):
+            return json.load(io.open(SURFACE, encoding="utf-8"))
+        if os.path.exists(SURFACE_GZ):
+            import gzip
+            with gzip.open(SURFACE_GZ, "rb") as fh:
+                return json.loads(fh.read().decode("utf-8"))
     except Exception:
-        return names, u"سطح ريفيت 2023 (%s) مكسور ومش قابل للقراءة — فحص أسماء ريفيت ماتمّش" % (rel,)
-    if not isinstance(data, dict):
-        return names, u"سطح ريفيت 2023 (%s) شكله غلط — فحص أسماء ريفيت ماتمّش" % (rel,)
+        return None
+    return None
+
+
+def surface_names():
+    """أسماء الأنواع من سطح ريفيت 2023 الحقيقي + أعضاء الـenums.
+
+    بترجع set فاضية لو مفيش ملف سطح — و main بيفشل البيلد في الحالة دي.
+    """
+    names = set()
+    data = load_surface()
+    if not data:
+        return names
     for key in ("revit", "revitui", "wpf", "wpfcore", "windowsbase"):
         for full, info in (data.get(key) or {}).items():
             short = full.split(".")[-1]
@@ -80,9 +87,7 @@ def surface_names(path=None):
                     continue
                 names.add(m)
                 #  أعضاء الـenums بتتقرا كأسماء حرة برضه
-    if not names:
-        return names, u"سطح ريفيت 2023 (%s) فاضي — فحص أسماء ريفيت ماتمّش" % (rel,)
-    return names, None
+    return names
 
 
 def mock_names():
@@ -164,11 +169,13 @@ def main():
             item = {"file": rel, "line": ln, "kind": kind, "message": msg}
             (problems if kind == "fatal" else warnings).append(item)
 
-    surface, surface_err = surface_names()
-    if surface_err:
-        problems.append({"file": os.path.relpath(SURFACE, WORK), "line": 0,
-                         "kind": "fatal", "message": surface_err})
-    allowed = surface | mock_names() | EXTRA | set(dir(builtins))
+    surf = surface_names()
+    if not surf:
+        problems.append({
+            "file": os.path.relpath(SURFACE, WORK), "line": 0, "kind": "fatal",
+            "message": u"ملف سطح ريفيت 2023 مش موجود أو فاضي (surface.json أو surface.json.gz) — "
+                       u"البوابة مش هتعدّي من غيره، وإلا فحص الأسماء بيبقى بلا معنى"})
+    allowed = surf | mock_names() | EXTRA | set(dir(builtins))
     checked = 0
     for p in paths:
         try:
@@ -192,7 +199,6 @@ def main():
         "fatal": len(problems),
         "noise": len(warnings),
         "star_names_checked": checked,
-        "surface_names": len(surface),
         "problems": problems[:60],
         "noise_sample": warnings[:10],
     }

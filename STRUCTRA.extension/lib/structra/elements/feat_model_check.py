@@ -147,6 +147,11 @@ def _reports_dir():
     return d
 
 
+def has_findings(rep):
+    """فيه حاجة تستاهل تقرير؟ (أي قاعدة فيها مخالفات) — مفيش مخالفات = مفيش ملفات."""
+    return any(r.get("count", 0) > 0 for r in (rep or {}).get("rules") or [])
+
+
 def write_reports(rep, stamp=None):
     """بيكتب تقرير البوابة: CSV + صفحة HTML للطباعة. بيرجّع المسارين."""
     stamp = stamp or datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -171,10 +176,11 @@ def export_gate(doc, context, override=False):
         return {"blocked": True, "override_used": False, "message": blocked_generic,
                 "summary": [], "csv": None, "html": None}
     csv_path = html_path = None
-    try:
-        csv_path, html_path = write_reports(rep)
-    except Exception as ex:
-        logs.swallowed("gate.reports", ex)
+    if has_findings(rep):
+        try:
+            csv_path, html_path = write_reports(rep)
+        except Exception as ex:
+            logs.swallowed("gate.reports", ex)
     message = dec["message_ar"]
     if dec["override_used"]:
         try:
@@ -191,6 +197,8 @@ def export_gate(doc, context, override=False):
 
 
 def _save_lines(rep):
+    if not has_findings(rep):
+        return []          #  مفيش مخالفات: مفيش ملفات تقرير تتكتب
     try:
         csv_path, html_path = write_reports(rep)
         return [u"ملف التقرير (جدول): %s" % (csv_path,),

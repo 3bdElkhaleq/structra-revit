@@ -4,7 +4,17 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "STRUCTRA.extension", "lib"))
+def _find_lib(start):
+    """مجلد lib بتاع الإضافة: بيشتغل من tests/ أو من dev/tests/ جوه الـZIP."""
+    d = start
+    for _i in range(6):
+        cand = os.path.join(d, "STRUCTRA.extension", "lib")
+        if os.path.isdir(cand):
+            return cand
+        d = os.path.dirname(d)
+    return os.path.join(os.path.dirname(start), "STRUCTRA.extension", "lib")
+
+sys.path.insert(0, _find_lib(os.path.dirname(os.path.abspath(__file__))))
 
 from structra import model_check, drawing_register, concrete_trips, excel_bulk, extract  # noqa: E402
 

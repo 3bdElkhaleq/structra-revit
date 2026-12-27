@@ -19,7 +19,20 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-LIB = os.path.join(ROOT, "STRUCTRA.extension", "lib")
+
+
+def _find_lib(start):
+    """مجلد lib بتاع الإضافة: بيشتغل من tests/ أو من dev/tests/ جوه الـZIP."""
+    d = start
+    for _i in range(6):
+        cand = os.path.join(d, "STRUCTRA.extension", "lib")
+        if os.path.isdir(cand):
+            return cand
+        d = os.path.dirname(d)
+    return os.path.join(os.path.dirname(start), "STRUCTRA.extension", "lib")
+
+
+LIB = _find_lib(HERE)
 sys.path.insert(0, LIB)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "mock"))

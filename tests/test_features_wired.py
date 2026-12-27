@@ -10,8 +10,22 @@ os.environ.setdefault("STRUCTRA_REPORT_DIR", tempfile.mkdtemp(prefix="structra_r
 os.environ.setdefault("STRUCTRA_LOG_DIR", tempfile.mkdtemp(prefix="structra_log_"))
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+def _find_lib(start):
+    """مجلد lib بتاع الإضافة: بيشتغل من tests/ أو من dev/tests/ جوه الـZIP."""
+    d = start
+    for _i in range(6):
+        cand = os.path.join(d, "STRUCTRA.extension", "lib")
+        if os.path.isdir(cand):
+            return cand
+        d = os.path.dirname(d)
+    return os.path.join(os.path.dirname(start), "STRUCTRA.extension", "lib")
+
+
+LIB = _find_lib(HERE)
+
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(ROOT, "STRUCTRA.extension", "lib"))
+sys.path.insert(0, LIB)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "mock"))
 
