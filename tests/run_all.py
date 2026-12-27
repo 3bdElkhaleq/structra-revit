@@ -5,7 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 tests = ["smoke_import.py", "check_names.py", "test_base_engines.py", "test_openings.py",
          "test_finishes_areas.py", "test_billing.py", "test_bbs_fab.py", "test_rev_docs.py",
          "test_data_billing.py", "test_custom.py", "test_cutting.py", "test_ui.py", "test_bootstrap.py", "test_groups.py", "test_shop_drawing.py", "test_ensure.py", "test_rebar.py", "test_selfcheck.py", "test_takeoff.py", "test_naming.py", "test_sessionlog.py", "test_config.py", "test_windows.py", "test_api.py", "test_cad.py", "test_cad_full.py", "test_ai.py", "test_tagging.py", "test_layout.py",
-    "test_spec.py", "test_ld_ecp.py", "test_features_v23.py", "test_features_wired.py", "test_spacing_totals.py", "test_revit_compat_2023_2026.py", "test_gate.py"]
+    "test_spec.py", "test_ld_ecp.py", "test_features_v23.py", "test_features_wired.py", "test_spacing_totals.py", "test_revit_compat_2023_2026.py", "test_gate.py", "test_lint_surface.py"]
 fails = []
 for t in tests:
     r = subprocess.run([sys.executable, os.path.join(HERE, t)], capture_output=True, text=True)

@@ -52,13 +52,23 @@ def py_files(root):
     return sorted(out)
 
 
-def surface_names():
-    """أسماء الأنواع من سطح ريفيت 2023 الحقيقي + أعضاء الـenums."""
+def surface_names(path=None):
+    """بيرجع (الأسماء، سبب الفشل). سبب الفشل مش None لو الملف ناقص أو مكسور أو فاضي.
+
+    قبل كده الملف الناقص كان بيرجع مجموعة فاضية والبوابة بتعدّي من غير ما حد يعرف.
+    دلوقتي كل حالة من دول بتتحسب خطأ قاتل في main().
+    """
+    path = path or SURFACE
+    rel = os.path.relpath(path, WORK)
     names = set()
+    if not os.path.isfile(path):
+        return names, u"سطح ريفيت 2023 (%s) مش موجود — فحص أسماء ريفيت ماتمّش" % (rel,)
     try:
-        data = json.load(io.open(SURFACE, encoding="utf-8"))
+        data = json.load(io.open(path, encoding="utf-8"))
     except Exception:
-        return names
+        return names, u"سطح ريفيت 2023 (%s) مكسور ومش قابل للقراءة — فحص أسماء ريفيت ماتمّش" % (rel,)
+    if not isinstance(data, dict):
+        return names, u"سطح ريفيت 2023 (%s) شكله غلط — فحص أسماء ريفيت ماتمّش" % (rel,)
     for key in ("revit", "revitui", "wpf", "wpfcore", "windowsbase"):
         for full, info in (data.get(key) or {}).items():
             short = full.split(".")[-1]
@@ -70,7 +80,9 @@ def surface_names():
                     continue
                 names.add(m)
                 #  أعضاء الـenums بتتقرا كأسماء حرة برضه
-    return names
+    if not names:
+        return names, u"سطح ريفيت 2023 (%s) فاضي — فحص أسماء ريفيت ماتمّش" % (rel,)
+    return names, None
 
 
 def mock_names():
@@ -152,7 +164,11 @@ def main():
             item = {"file": rel, "line": ln, "kind": kind, "message": msg}
             (problems if kind == "fatal" else warnings).append(item)
 
-    allowed = surface_names() | mock_names() | EXTRA | set(dir(builtins))
+    surface, surface_err = surface_names()
+    if surface_err:
+        problems.append({"file": os.path.relpath(SURFACE, WORK), "line": 0,
+                         "kind": "fatal", "message": surface_err})
+    allowed = surface | mock_names() | EXTRA | set(dir(builtins))
     checked = 0
     for p in paths:
         try:
@@ -176,6 +192,7 @@ def main():
         "fatal": len(problems),
         "noise": len(warnings),
         "star_names_checked": checked,
+        "surface_names": len(surface),
         "problems": problems[:60],
         "noise_sample": warnings[:10],
     }
