@@ -4,11 +4,19 @@
 قبل أي ZIP بيشغّل بوابة اللينت (apicheck/lint.py): أي اسم مش معرّف أو اسم
 حر مش موجود في سطح ريفيت 2023 = البيلد بيفشل ومفيش ZIP.
 """
-import os, subprocess, sys, zipfile
+import io, os, re, subprocess, sys, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SLIM = "--slim" in sys.argv
-ROOTDIR = "structra-revit-v2.4.3"   # كل حاجة جوه مجلد واحد، عشان فك الضغط ما يبعترش الملفات
+def _version():
+    """رقم الإصدار من الكود نفسه — عشان اسم مجلد الجذر ما يبقاش قديم."""
+    import re
+    src = io.open(os.path.join(ROOT, "STRUCTRA.extension", "lib", "structra", "__init__.py"),
+                  encoding="utf-8").read()
+    return re.search(r'__version__\s*=\s*"([^"]+)"', src).group(1)
+
+
+ROOTDIR = "structra-revit-v" + _version()   # كل حاجة جوه مجلد واحد، عشان فك الضغط ما يبعترش الملفات
 OUT = os.path.join(ROOT, "STRUCTRA_Addin_Revit2023_slim.zip" if SLIM else
                    "STRUCTRA_Addin_Revit2023_v2.zip")
 SKIP_DIRS = {"__pycache__", ".git", ".idea"}
@@ -52,7 +60,7 @@ if not SLIM:
     items.extend(walk(os.path.join(ROOT, "tests"), "dev/tests"))
     items.extend(walk(os.path.join(ROOT, "apicheck"), "dev/apicheck"))
 files = ("00_ADDIN_README.md", "STRUCTRA_template.xlsx", "LICENSE", "RELEASE_NOTES_v2.2.1.md",
-         "RELEASE_NOTES_v2.4.1.md", "RELEASE_NOTES_v2.4.2.md", "RELEASE_NOTES_v2.4.3.md",
+         "RELEASE_NOTES_v2.4.1.md", "RELEASE_NOTES_v2.4.2.md", "RELEASE_NOTES_v2.4.3.md", "RELEASE_NOTES_v2.4.4.md",
          "install_STRUCTRA.py", "install_STRUCTRA.bat") if SLIM else (
     "00_ADDIN_README.md", "HANDOFF.md", "STRUCTRA_template.xlsx", "LICENSE",
     "RELEASE_NOTES_v2.2.1.md", "RELEASE_NOTES_v2.4.1.md", "RELEASE_NOTES_v2.4.2.md",
