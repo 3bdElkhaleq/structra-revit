@@ -47,5 +47,7 @@ buttons.run(u"feat_extract", [
     {"key": "project", "label": u"المشروع", "kind": "text", "default": u""},
     {"key": "period", "label": u"الفترة", "kind": "text", "default": u""},
     {"key": "folder", "label": u"مجلد الحفظ", "kind": "text", "default": u"", "hint": u"سيبه فاضي = Documents\\STRUCTRA"},
+    {"key": "override", "label": u"تجاوز وتصدير على مسؤوليتي", "kind": "bool", "default": False,
+     "hint": u"بيتسجل. بيتجاوز قواعد الخطأ المفتوحة في البوابة"},
 ],
             u"مستخلص مطبوع", needs_selection=True, show_report=True)

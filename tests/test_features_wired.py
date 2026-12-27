@@ -5,6 +5,10 @@ import os
 import sys
 import tempfile
 
+# تقارير البوابة وسجل التجاوز يتكتبوا في مجلد مؤقت، مش في Documents بتاع الجهاز
+os.environ.setdefault("STRUCTRA_REPORT_DIR", tempfile.mkdtemp(prefix="structra_rep_"))
+os.environ.setdefault("STRUCTRA_LOG_DIR", tempfile.mkdtemp(prefix="structra_log_"))
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "STRUCTRA.extension", "lib"))

@@ -3,6 +3,7 @@
 import os
 
 from structra.elements._common import ok, info, warn, err
+from structra.elements import feat_model_check
 from structra import extract, takeoff
 
 
@@ -55,6 +56,16 @@ def run(doc, uidoc, ov):
     html = extract.render_html(doc, totals, company=ov.get("company") or u"",
                                project=ov.get("project") or u"", period=ov.get("period") or u"",
                                signatures=sigs)
+    #  بوابة الإصدار قبل كتابة المستخلص المطبوع: قاعدة خطأ مفتوحة = الملف ماينكتبش (إلا بتجاوز مسجّل)
+    g = feat_model_check.export_gate(doc, u"مستخلص مطبوع", bool(ov.get("override")))
+    if g["blocked"]:
+        lines.append(g["message"])
+        lines.extend(g["summary"])
+        err(u"مستخلص: البوابة وقفت الملف")
+        return u"\n".join(lines)
+    if g["message"]:
+        lines.append(g["message"])
+        lines.append(u"")
     out_dir = ov.get("folder") or os.path.join(os.path.expanduser("~"), "Documents", "STRUCTRA")
     try:
         os.makedirs(out_dir, exist_ok=True)

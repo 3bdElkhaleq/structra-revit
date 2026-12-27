@@ -42,5 +42,7 @@ buttons.run(u"feat_register", [
     {"key": "export", "label": u"تصدير الملفات", "kind": "bool", "default": False,
      "hint": u"لأ = أسماء بس"},
     {"key": "folder", "label": u"مجلد التصدير", "kind": "text", "default": u"", "hint": u"مثال: C:\\STRUCTRA\\export"},
+    {"key": "override", "label": u"تجاوز وتصدير على مسؤوليتي", "kind": "bool", "default": False,
+     "hint": u"بيتسجل. بيتجاوز قواعد الخطأ المفتوحة في البوابة"},
 ],
             u"سجل الرسومات", needs_selection=False, show_report=True)

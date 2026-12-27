@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "note": "كتالوج قواعد البوابة قبل الإصدار. كل قاعدة ليها رقم ثابت (STR-###). الرقم ما يتغيّرش بعد ما يتكتب. بند الكود بيتعلّم «مش متأكد» لحد ما يتراجع على نص الكود الرسمي، ومفيش رقم بند بيتحط من غير مرجع.",
+  "rules": [
+    {
+      "id": "STR-001",
+      "title": "عنصر مش متربط بمستوى",
+      "description": "العنصر لازم يكون متربط بمستوى عشان يظهر في الحصر والجداول.",
+      "severity": "error",
+      "source_type": "internal",
+      "source": "قاعدة داخلية للأداة (مش بند كود)",
+      "clause": "",
+      "status": "verified",
+      "status_label": "متحقق"
+    },
+    {
+      "id": "STR-002",
+      "title": "حجم صفر أو سالب",
+      "description": "العنصر الإنشائي لازم يكون ليه حجم موجب، والحجم الصفر غالبًا معناه هندسة ناقصة.",
+      "severity": "error",
+      "source_type": "internal",
+      "source": "قاعدة داخلية للأداة (مش بند كود)",
+      "clause": "",
+      "status": "verified",
+      "status_label": "متحقق"
+    },
+    {
+      "id": "STR-003",
+      "title": "عنصر من غير علامة (Mark)",
+      "description": "كل عنصر محتاج علامة عشان يتعرف عليه في الشوب والحصر.",
+      "severity": "warning",
+      "source_type": "internal",
+      "source": "قاعدة داخلية للأداة (مش بند كود)",
+      "clause": "",
+      "status": "verified",
+      "status_label": "متحقق"
+    },
+    {
+      "id": "STR-004",
+      "title": "علامة مكررة على أكتر من عنصر",
+      "description": "كل علامة لازم تكون فريدة، وإلا الحصر والشوب بيتلخبطوا.",
+      "severity": "error",
+      "source_type": "internal",
+      "source": "قاعدة داخلية للأداة (مش بند كود)",
+      "clause": "",
+      "status": "verified",
+      "status_label": "متحقق"
+    },
+    {
+      "id": "STR-005",
+      "title": "بارامتر STRUCTRA_Mark فاضي",
+      "description": "بارامتر العلامة بتاع STRUCTRA مش متعبّي على العنصر.",
+      "severity": "warning",
+      "source_type": "internal",
+      "source": "قاعدة داخلية للأداة (مش بند كود)",
+      "clause": "",
+      "status": "verified",
+      "status_label": "متحقق"
+    },
+    {
+      "id": "STR-006",
+      "title": "بارامتر STRUCTRA_Level فاضي",
+      "description": "بارامتر المستوى بتاع STRUCTRA مش متعبّي على العنصر.",
+      "severity": "warning",
+      "source_type": "internal",
+      "source": "قاعدة داخلية للأداة (مش بند كود)",
+      "clause": "",
+      "status": "verified",
+      "status_label": "متحقق"
+    },
+    {
+      "id": "STR-007",
+      "title": "منظر مش متحط على لوحة",
+      "description": "المنظر اللي مش على أي لوحة مش هيطلع في التصدير.",
+      "severity": "warning",
+      "source_type": "internal",
+      "source": "قاعدة داخلية للأداة (مش بند كود)",
+      "clause": "",
+      "status": "verified",
+      "status_label": "متحقق"
+    },
+    {
+      "id": "STR-008",
+      "title": "تحذير من ريفيت على الموديل",
+      "description": "تحذيرات ريفيت نفسها على الموديل (تداخل، عناصر مكررة، وغيرها). مش بتوقف التصدير، بس لازم تتراجع.",
+      "severity": "warning",
+      "source_type": "internal",
+      "source": "تحذيرات ريفيت على الموديل (مش بند كود)",
+      "clause": "",
+      "status": "verified",
+      "status_label": "متحقق"
+    },
+    {
+      "id": "STR-009",
+      "title": "ثوابت Ld من مصدر ثانوي",
+      "description": "معاملات Ld دي مصدرها ثانوي ولسه ماتراجعتش مع نص الكود الرسمي. المعلومة دي بتتعرض عشان محدش يعتمد عليها كأنها متأكدة.",
+      "severity": "info",
+      "source_type": "code",
+      "source": "STRUCTRA_ecp203.json: حالة secondary وunverified، بند الكود رقمه مش متأكد",
+      "clause": "مش متأكد",
+      "status": "unverified",
+      "status_label": "مش متأكد"
+    }
+  ]
+}

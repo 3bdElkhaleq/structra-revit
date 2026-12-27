@@ -3,6 +3,7 @@
 import os
 
 from structra.elements._common import ok, info, warn, err
+from structra.elements import feat_model_check
 from structra import drawing_register
 
 
@@ -42,6 +43,17 @@ def run(doc, uidoc, ov):
         lines.append(u"")
         lines.append(u"التصدير مطلوب ولا لأ: **لأ** — دي الأسماء بس. لو عايز يصدّر، فعّل «تصدير» وحدد المجلد.")
         return u"\n".join(lines)
+    #  بوابة الإصدار قبل أي تصدير: قاعدة خطأ مفتوحة = التصدير يتوقف (إلا بتجاوز مسجّل)
+    g = feat_model_check.export_gate(doc, u"سجل الرسومات", bool(ov.get("override")))
+    if g["blocked"]:
+        lines.append(u"")
+        lines.append(g["message"])
+        lines.extend(g["summary"])
+        err(u"سجل الرسومات: البوابة وقفت التصدير")
+        return u"\n".join(lines)
+    if g["message"]:
+        lines.append(u"")
+        lines.append(g["message"])
     if not folder:
         lines.append(u"")
         lines.append(u"مفيش مجلد محدد — التصدير ماتعملش. حدد مجلد في الفورم.")
