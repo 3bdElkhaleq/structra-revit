@@ -51,9 +51,9 @@ if not SLIM:
     items.extend(walk(os.path.join(ROOT, "tests"), "dev/tests"))
     items.extend(walk(os.path.join(ROOT, "apicheck"), "dev/apicheck"))
 files = ("00_ADDIN_README.md", "STRUCTRA_template.xlsx", "LICENSE", "RELEASE_NOTES_v2.2.1.md",
-         "install_STRUCTRA.py", "install_STRUCTRA.bat") if SLIM else (
+         "RELEASE_NOTES_v2.4.1.md", "install_STRUCTRA.py", "install_STRUCTRA.bat") if SLIM else (
     "00_ADDIN_README.md", "HANDOFF.md", "STRUCTRA_template.xlsx", "LICENSE",
-    "RELEASE_NOTES_v2.2.1.md", "install_STRUCTRA.py", "install_STRUCTRA.bat")
+    "RELEASE_NOTES_v2.2.1.md", "RELEASE_NOTES_v2.4.1.md", "install_STRUCTRA.py", "install_STRUCTRA.bat")
 for f in files:
     p = os.path.join(ROOT, f)
     if os.path.exists(p):

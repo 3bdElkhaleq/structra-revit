@@ -11,7 +11,7 @@ from Autodesk.Revit.DB import (BuiltInCategory, Category, DefinitionFile, Defini
                                ExternalDefinitionCreationOptions, InstanceBinding,
                                CategorySet, GroupTypeId, SpecTypeId, LabelUtils,
                                FilteredElementCollector, Transaction, SharedParameterElement,
-                               ParameterType, BuiltInParameterGroup)
+                               BuiltInParameterGroup)
 
 GROUP = u"STRUCTRA"
 

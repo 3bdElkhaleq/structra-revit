@@ -53,13 +53,13 @@ def run(doc, uidoc, ov):
         lines.append(u"مش قادر أعمل المجلد: %s" % (ex,))
         return u"\n".join(lines)
     from Autodesk.Revit.DB import PDFExportOptions, DWGExportOptions
-    done, failed = [], []
+    done, failed, dwg_done = [], [], 0
     try:
         pdf = PDFExportOptions()
         try:
-            pdf.FileName = u""
-        except Exception:
-            pass
+            pdf.Combine = False  # ملف PDF لكل لوحة، زي تصدير اللوحات
+        except Exception as ex:
+            warn(u"سجل الرسومات: Combine مش متاح (%s) — التصدير هيكمل بإعداد ريفيت" % (ex,))
         names = [r.get("pdf_name") for r in rows]
         ids = []
         from System.Collections.Generic import List as _List
@@ -67,11 +67,12 @@ def run(doc, uidoc, ov):
         for r in rows:
             try:
                 ids.append(r["_el"].Id)
-            except Exception:
-                pass
+            except Exception as ex:
+                #  لوحة مش قادر أوصل لعنصرها: تتسجل، ومش بتتحسب كمصدَّرة
+                failed.append(u"PDF %s: %s" % (r.get("number") or r.get("pdf_name") or u"؟", ex))
         if ids:
             doc.Export(folder, _List[ElementId](ids), pdf)
-            done.extend(names)
+            done.extend(names[:len(ids)])
     except Exception as ex:
         failed.append(u"PDF: %s" % (ex,))
     try:
@@ -82,16 +83,19 @@ def run(doc, uidoc, ov):
         for r in rows:
             try:
                 ids.append(r["_el"].Id)
-            except Exception:
-                pass
+            except Exception as ex:
+                failed.append(u"DWG %s: %s" % (r.get("number") or r.get("dwg_name") or u"؟", ex))
         if ids:
             doc.Export(folder, u"", _List[ElementId](ids), dwg)
+            dwg_done = len(ids)
     except Exception as ex:
         failed.append(u"DWG: %s" % (ex,))
     lines.append(u"")
     lines.append(u"المجلد: %s" % (folder,))
     if done:
         lines.append(u"اتصدّر: %d لوحة (PDF)." % (len(done),))
+    if dwg_done:
+        lines.append(u"اتصدّر: %d لوحة (DWG)." % (dwg_done,))
     if failed:
         lines.append(u"## اللي ماقدرتش أصدّره")
         for f in failed:

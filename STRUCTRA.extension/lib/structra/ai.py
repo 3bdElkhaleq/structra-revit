@@ -64,21 +64,25 @@ LOCAL_HOSTS = (u"localhost", u"127.0.0.1", u"::1", u"[::1]", u"0.0.0.0")
 LAN_PREFIXES = (u"10.", u"192.168.")
 
 
+_LAN_NETS = ("127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+
+
 def _is_private_host(host):
-    """عنوان محلي أو شبكة داخلية: localhost, 10/8, 172.16/12, 192.168/16."""
-    h = (host or u"").strip().lower()
+    """عنوان محلي أو شبكة داخلية. بيتحقق من الـIP نفسه بس، مش من أول الاسم:
+    10.evil.com مش IP فبيترفض، وhttp على عنوان عام بيترفض."""
+    h = (host or u"").strip().lower().strip(u"[]")
     if not h:
         return False
     if h in LOCAL_HOSTS:
         return True
-    if h.startswith(LAN_PREFIXES):
-        return True
-    if h.startswith(u"172."):
-        try:
-            return 16 <= int(h.split(u".")[1]) <= 31
-        except Exception:
-            return False
-    return False
+    try:
+        import ipaddress
+        ip = ipaddress.ip_address(h)
+    except ValueError:
+        return False
+    if ip.version == 6:
+        return ip == ipaddress.ip_address(u"::1")
+    return any(ip in ipaddress.ip_network(n) for n in _LAN_NETS)
 
 
 def endpoint_rule(endpoint):

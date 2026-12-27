@@ -2,6 +2,7 @@
 """الخرسانة: حجم العناصر → عدد عربيات الخلطة وأمر توريد. كل المعاملات من المستخدم."""
 from structra.elements._common import ok, info, warn, table
 from structra import concrete_trips, takeoff
+from structra.revit_compat import element_id_int
 
 
 def _targets(doc, uidoc):
@@ -56,7 +57,7 @@ def run(doc, uidoc, ov):
                 continue
         if not name:
             try:
-                name = u"%s #%d" % (el.Category.Name, int(el.Id))
+                name = u"%s #%d" % (el.Category.Name, element_id_int(el.Id))
             except Exception:
                 name = u"عنصر"
         rows.append({"element": name, "volume_m3": v})

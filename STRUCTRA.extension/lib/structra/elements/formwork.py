@@ -63,11 +63,6 @@ def _is_area_param(prm):
         from Autodesk.Revit.DB import SpecTypeId
         return prm.Definition.GetDataType() == SpecTypeId.Area
     except Exception:
-        pass
-    try:
-        from Autodesk.Revit.DB import UnitType
-        return prm.Definition.UnitType == UnitType.UT_Area
-    except Exception:
         return False
 
 def structra_mark(host):

@@ -6,6 +6,7 @@
 """
 from structra.logs import swallowed
 from structra.units import MM_PER_FT
+from structra.revit_compat import make_element_id
 import os
 
 from Autodesk.Revit.DB import (FilteredElementCollector, Transaction, ViewDrafting, XYZ,
@@ -172,7 +173,7 @@ def export_pdf(doc, folder, sheet_ids, name=u""):
             opts.Combine = False
         except Exception as _ex:
             swallowed(u"sheet_out.py:172", _ex)
-        doc.Export(folder, List([ElementId(i) for i in sheet_ids]), opts)
+        doc.Export(folder, List([make_element_id(i) for i in sheet_ids]), opts)
         return (True, folder)
     except Exception as ex:
         return (False, u"تصدير PDF فشل: %s" % (ex,))

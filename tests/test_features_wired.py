@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """اختبارات مسارات الأزرار الخمسة الجديدة (منطق + محاكي ريفيت)."""
+import io
 import os
 import sys
 import tempfile
@@ -86,6 +87,24 @@ def main():
         return ch["key"] != "boom"
     res = excel_bulk.apply_changes([{"key": "a", "changes": {}}, {"key": "boom", "changes": {}}], _apply)
     chk(u"تعديل إكسل: فشل في النص بيرجّع اللي قبله", (not res["ok"]) and res["rolled_back"] == 1, res)
+
+    #  ٧) التعديل الجماعي بملف حقيقي: أرقام العناصر في الملف لازم تتقري (CSV بييجي dict لكل صف)
+    from structra.revit_compat import element_id_int as _eid
+    from Autodesk.Revit.DB import FilteredElementCollector as _FEC
+    _els = list(_FEC(doc).WhereElementIsNotElementType().ToElements())
+    _ids = [_eid(el.Id) for el in _els[:2]]
+    tmp2 = tempfile.mkdtemp()
+    csv_path = os.path.join(tmp2, "edit.csv")
+    _lines = [u"ElementId,STRUCTRA_Mark"] + [u"%s,MK-%d" % (i, n + 1) for n, i in enumerate(_ids)]
+    io.open(csv_path, "w", encoding="utf-8").write(u"\n".join(_lines) + u"\n")
+    feat_excel_bulk._confirm = lambda *a, **k: True
+    t_csv = feat_excel_bulk.run(doc, None, {"path": csv_path})
+    chk(u"تعديل إكسل: صفوف الملف بتتقري بأرقام عناصرها",
+        u"مش موجود في الموديل: 0" in t_csv, t_csv[:200])
+    chk(u"تعديل إكسل: معاينة الفرق فيها صف العنصر",
+        (u"| %s | STRUCTRA_Mark |" % (_ids[0],)) in t_csv, t_csv[:300])
+    chk(u"تعديل إكسل: فشل الكتابة بيقول السبب بالتفصيل",
+        (u"اتكتب" in t_csv) or (u"مش موجود على العنصر" in t_csv), t_csv[-200:])
 
     print(u"")
     if FAILS:

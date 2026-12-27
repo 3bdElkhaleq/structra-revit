@@ -2,6 +2,7 @@
 """فحص الموديل قبل الإصدار: بيقرا العناصر من الموديل ويفحصها بالمنطق الجاهز."""
 from structra.elements._common import (doc as _docmod, ok, info, warn, err, table)
 from structra import model_check
+from structra.revit_compat import element_id_int
 
 CATS = ("OST_Walls", "OST_Floors", "OST_StructuralColumns", "OST_StructuralFraming",
         "OST_StructuralFoundation", "OST_Stairs", "OST_Roofs")
@@ -29,7 +30,7 @@ def _row(doc, el):
     row = {"id": None, "category": u"?", "mark": u"", "level": u"",
            "volume_m3": None, "params": {}}
     try:
-        row["id"] = int(el.Id)
+        row["id"] = element_id_int(el.Id)
     except Exception:
         pass
     try:
@@ -46,7 +47,8 @@ def _row(doc, el):
             continue
     try:
         lv = el.LevelId
-        if lv is not None and int(lv) not in (0, -1):
+        lvi = element_id_int(lv)
+        if lvi is not None and lvi not in (0, -1):
             row["level"] = doc.GetElement(lv).Name
     except Exception:
         pass
