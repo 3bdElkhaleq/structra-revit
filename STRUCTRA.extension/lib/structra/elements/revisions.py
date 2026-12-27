@@ -149,8 +149,11 @@ def main():
             [30, 30, 120, 40, 30],
             sheet_number=CONFIG.get("log_sheet"), sheet_name=u"سجل المراجعات",
             notes=[u"عدد المراجعات: %d" % (len(rows),)])
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"رقم المراجعة", u"التاريخ", u"الوصف", u"الجهة", u"الحالة"]))

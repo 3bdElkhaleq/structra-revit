@@ -186,8 +186,11 @@ def main():
                      u"اتظبطت - راجع العروض الكبيرة).".format(sh.SheetNumber, len(bad)))
             else:
                 ok(u"الشيت {}: {} عرض، مفيش تراكب.".format(sh.SheetNumber, placed))
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
 
     LOG.append(u"")
     if rows:

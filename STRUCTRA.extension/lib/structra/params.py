@@ -97,6 +97,18 @@ CATEGORIES = [
 ]
 
 
+def log_warn(msg):
+    """سطر تحذير في لوج الجلسة — عشان الخطأ مايتوهش في صمت."""
+    try:
+        from structra import sessionlog
+        sessionlog.step(u"params", msg)
+    except Exception:
+        try:
+            print(u"[STRUCTRA] %s" % (msg,))
+        except Exception:
+            pass
+
+
 def _group_id():
     try:
         return GroupTypeId.Data
@@ -142,13 +154,18 @@ def setup(doc, shared_file=u""):
     return (log, not res["errors"])
 
 
-def write(el, values):
-    """يكتب القيم على العنصر. values = {اسم البارامتر: قيمة}."""
-    done, missing = 0, []
+def write(el, values, bad_types=None):
+    """يكتب القيم على العنصر. values = {اسم البارامتر: قيمة}.
+
+    بيرجع (عدد اللي اتكتب, قائمة اللي مش موجود, قائمة اللي نوعه غلط).
+    «مش موجود» و«النوع غلط» حاجتين مختلفتين — الخلط بينهم بيضلّل التشخيص.
+    """
+    done, missing, wrong = 0, [], []
     for name, val in (values or {}).items():
         try:
             p = el.LookupParameter(name)
-        except Exception:
+        except Exception as ex:
+            log_warn(u"LookupParameter(%s) فشل: %s" % (name, ex))
             p = None
         if p is None:
             missing.append(name)
@@ -159,8 +176,12 @@ def write(el, values):
             else:
                 p.Set(u"%s" % (val,))
             done += 1
-        except Exception:
-            missing.append(name)
+        except Exception as ex:
+            #  البارامتر موجود بس القيمة اترفضت (نوع/وحدة/قراءة فقط)
+            log_warn(u"كتابة %s = %r مرفوضة (البارامتر موجود): %s" % (name, val, ex))
+            wrong.append(name)
+    if bad_types is not None:
+        bad_types.extend(wrong)
     return done, missing
 
 

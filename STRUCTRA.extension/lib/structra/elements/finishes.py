@@ -6,6 +6,7 @@
 البلاط والدهان والمحارة بيتحسبوا من المساحة والمحيط، وبيتكتبوا في بارامترات
 STRUCTRA المشتركة، وجدول واحد اسمه «STRUCTRA التشطيبات».
 """
+from structra.units import MM_PER_FT
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Architecture import *
 from Autodesk.Revit.DB.Structure import *
@@ -77,7 +78,7 @@ def room_height_mm(r):
     if p is None:
         return None
     try:
-        return float(p.AsDouble()) * 304.8
+        return float(p.AsDouble()) * MM_PER_FT
     except Exception:
         return None
 
@@ -202,8 +203,11 @@ def main():
             info(u"جدول التشطيبات: %d حقل (%s)" % (len(added), u"، ".join(added)))
             if miss:
                 warn(u"حقول مش موجودة في ريفيت واتخطت: %s" % (u"، ".join(miss),))
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"الغرفة", u"المساحة (م²)", u"المحارة (م²)", u"بلاط أرضية (م²)",

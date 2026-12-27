@@ -86,8 +86,11 @@ def main():
                 u"نسبة الإنجاز: %s" % (_fmt_pct(t["progress"]),),
                 u"الشهر: %s" % (CONFIG.get("month") or u"—",),
             ])
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"#", u"البند", u"الوحدة", u"المتعاقد", u"سابق", u"الشهر",

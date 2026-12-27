@@ -104,8 +104,11 @@ def export():
             })
             sp.write(el, {u"STRUCTRA_BCF_Guid": tg})
             rows.append([_label(el), tg[:8], u"نعم" if g else u"لأ"])
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     path = CONFIG.get("file_path") or u""
     if not path:
@@ -165,8 +168,11 @@ def do_import():
             notes=[u"نسخة BCF: %s" % (res.get("version") or u"—",),
                    u"عدد الموضوعات: %d" % (len(rows),),
                    u"الملف: %s" % (os.path.basename(path),)])
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
     ok(u"اتقرأ %d موضوع من %s" % (len(topics), os.path.basename(path)))
     LOG.append(u"")
     LOG.append(table(rows, [u"الموضوع", u"الحالة", u"المسؤول", u"الأولوية", u"تعليقات"]))

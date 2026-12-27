@@ -197,8 +197,11 @@ def main():
                 info(u"حقول جدول المناسيب: %s" % (u"، ".join(added2) or u"—",))
                 if miss2:
                     warn(u"حقول مش موجودة: %s" % (u"، ".join(miss2),))
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows[:60], [u"النوع", u"الرقم", u"الاسم", u"المنسوب", u"المساحة (م²)"]))

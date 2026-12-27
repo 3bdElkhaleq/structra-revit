@@ -1,3 +1,4 @@
+#! python3
 # -*- coding: utf-8 -*-
 """STRUCTRA — الزمن والتكلفة / 4D-5D"""
 

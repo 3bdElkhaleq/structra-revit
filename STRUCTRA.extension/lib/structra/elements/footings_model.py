@@ -160,8 +160,11 @@ def main():
                     failed += 1
                     if failed <= 5:
                         err(u"فشل قاعدة عند {}: {}".format(lb, _s(ex)))
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
 
     LOG.append(u"")
     if rows:

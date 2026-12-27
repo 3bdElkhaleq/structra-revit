@@ -10,6 +10,7 @@
   - أي باب/شباك مش لاقي حيطة بيتكتب في قايمة «مش متأكد» — مفيش تخمين.
   - المقاسات بتتقري من العنصر نفسه (Width/Height/Sill)، ومفيش قيمة افتراضية.
 """
+from structra.units import MM_PER_FT
 import math
 
 from Autodesk.Revit.DB import *
@@ -88,7 +89,7 @@ def _num_mm(el, names):
     if p is None:
         return None
     try:
-        return float(p.AsDouble()) * 304.8
+        return float(p.AsDouble()) * MM_PER_FT
     except Exception:
         pass
     try:
@@ -185,7 +186,7 @@ def find_wall(inst, all_walls):
         if best_d is None or d < best_d:
             best, best_d = w, d
     if best is not None:
-        return (best, u"بالقرب (%.0f مم)" % (best_d * 304.8))
+        return (best, u"بالقرب (%.0f مم)" % (best_d * MM_PER_FT))
     return (None, u"")
 
 
@@ -294,8 +295,11 @@ def main():
                 unsure.append(inst)
             rows.append([inst["mark"], _fmt(inst.get("width")), _fmt(inst.get("height")),
                          wall_mark(w) or u"—", how, msg])
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"العلامة", u"العرض (سم)", u"الارتفاع (سم)", u"الحيطة", u"المطابقة", u"النتيجة"]))

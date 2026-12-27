@@ -108,8 +108,11 @@ def main():
             [18, 26, 20, 90, 30, 26],
             sheet_number=CONFIG.get("sheet_number"), sheet_name=CONFIG.get("sheet_name"),
             notes=[u"كل سطر = سيخ مخزن واحد. النمط مكتوب: عدد×الطول."])
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(results, [u"القطر", u"الشكل", u"قطع", u"أسياخ", u"قطع (م)", u"مخزن (م)",

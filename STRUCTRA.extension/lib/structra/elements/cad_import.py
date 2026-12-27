@@ -4,6 +4,7 @@
 المرحلة الأولى من خط الأنابيب: قراءة الرسم → خريطة لايرات (محفوظة/كلمات/موديل
 اختياري) → استخراج → بناء → تقرير بكل لاير واللي اتخطى وليه.
 """
+from structra.units import MM_PER_FT
 import os
 
 from Autodesk.Revit.DB import *
@@ -128,7 +129,7 @@ def _build_plan(res, lv, skipped, stats):
                 skipped.append((c["layer"], u"مفيش عائلة أعمدة في المشروع"))
                 break
             try:
-                p = XYZ(c["x"] / 304.8, c["y"] / 304.8, 0.0)
+                p = XYZ(c["x"] / MM_PER_FT, c["y"] / MM_PER_FT, 0.0)
                 doc.Create.NewFamilyInstance(p, sym, lv, StructuralType.Column)
                 stats["columns"] += 1
             except Exception as ex:
@@ -142,8 +143,8 @@ def _build_plan(res, lv, skipped, stats):
                 skipped.append((w["layer"], u"مفيش نوع حائط في المشروع"))
                 break
             try:
-                a = XYZ(w["p1"][0] / 304.8, w["p1"][1] / 304.8, 0.0)
-                b = XYZ(w["p2"][0] / 304.8, w["p2"][1] / 304.8, 0.0)
+                a = XYZ(w["p1"][0] / MM_PER_FT, w["p1"][1] / MM_PER_FT, 0.0)
+                b = XYZ(w["p2"][0] / MM_PER_FT, w["p2"][1] / MM_PER_FT, 0.0)
                 Wall.Create(doc, Line.CreateBound(a, b), wt.Id, lv.Id, h, 0.0, False, True)
                 stats["walls"] += 1
             except Exception as ex:
@@ -156,8 +157,8 @@ def _build_plan(res, lv, skipped, stats):
                 skipped.append((b["layer"], u"مفيش عائلة كمرة في المشروع"))
                 break
             try:
-                a = XYZ(b["p1"][0] / 304.8, b["p1"][1] / 304.8, 0.0)
-                c = XYZ(b["p2"][0] / 304.8, b["p2"][1] / 304.8, 0.0)
+                a = XYZ(b["p1"][0] / MM_PER_FT, b["p1"][1] / MM_PER_FT, 0.0)
+                c = XYZ(b["p2"][0] / MM_PER_FT, b["p2"][1] / MM_PER_FT, 0.0)
                 doc.Create.NewFamilyInstance(Line.CreateBound(a, c), sym, lv,
                                              StructuralType.Beam)
                 stats["beams"] += 1
@@ -177,8 +178,8 @@ def _build_plan(res, lv, skipped, stats):
                     p1 = pts[i]
                     p2 = pts[(i + 1) % len(pts)]
                     loop.Append(Line.CreateBound(
-                        XYZ(p1[0] / 304.8, p1[1] / 304.8, 0.0),
-                        XYZ(p2[0] / 304.8, p2[1] / 304.8, 0.0)))
+                        XYZ(p1[0] / MM_PER_FT, p1[1] / MM_PER_FT, 0.0),
+                        XYZ(p2[0] / MM_PER_FT, p2[1] / MM_PER_FT, 0.0)))
                 doc.Create.NewFloor(loop, ft, lv, False)
                 stats["slabs"] += 1
             except Exception as ex:
@@ -191,7 +192,7 @@ def _build_plan(res, lv, skipped, stats):
                 skipped.append((f["layer"], u"مفيش عائلة قاعدة في المشروع"))
                 break
             try:
-                p = XYZ(f["x"] / 304.8, f["y"] / 304.8, 0.0)
+                p = XYZ(f["x"] / MM_PER_FT, f["y"] / MM_PER_FT, 0.0)
                 doc.Create.NewFamilyInstance(p, sym, lv, StructuralType.Footing)
                 stats["footings"] += 1
             except Exception as ex:

@@ -4,6 +4,8 @@
 العقد: أي وكيل AI يكتب الملف، الإضافة تتحقق منه بنفس قواعد الفورم، تنفّذ،
 وتكتب النتيجة: اللي اتبنى، اللي اتخطى وليه، الكميات، وصفوف BBS.
 """
+from structra.logs import swallowed
+from structra.units import MM_PER_FT
 import os
 
 from Autodesk.Revit.DB import *
@@ -73,8 +75,8 @@ def _find_element(eid):
                     return el
             except Exception:
                 continue
-    except Exception:
-        pass
+    except Exception as _ex:
+        swallowed(u"elements/spec_run.py:77", _ex)
     return None
 
 
@@ -101,7 +103,7 @@ def _bbs_rows(els):
                 dia = 0.0
                 p = rb.LookupParameter(u"Bar Diameter")
                 if p is not None and p.HasValue:
-                    dia = float(p.AsDouble()) * 304.8
+                    dia = float(p.AsDouble()) * MM_PER_FT
                 qty = 1
                 p = rb.LookupParameter(u"Quantity")
                 if p is not None and p.HasValue:
@@ -113,7 +115,7 @@ def _bbs_rows(els):
                 for nm in (u"Total Length", u"Bar Length"):
                     p = rb.LookupParameter(nm)
                     if p is not None and p.HasValue:
-                        ln = float(p.AsDouble()) * 304.8
+                        ln = float(p.AsDouble()) * MM_PER_FT
                         break
                 rows.append({"mark": mark or _mark_of(el), "dia_mm": round(dia, 1),
                              "count": qty, "length_mm": round(ln, 0)})
@@ -189,8 +191,8 @@ def main():
     except Exception as ex:
         try:
             tr.RollBack()
-        except Exception:
-            pass
+        except Exception as _ex:
+            swallowed(u"elements/spec_run.py:193", _ex)
         err(u"التنفيذ اتوقف: %s" % (_s(ex),))
         return u"\n".join(LOG)
 

@@ -58,3 +58,29 @@ def show_len(value_mm, unit="mm", digits=0):
     if v is None:
         return u"?"
     return (u"%." + str(int(digits)) + u"f") % v + u" " + unit
+
+
+SQ_FT_PER_M2 = 10.763910416709722
+
+
+def m2_to_internal(value_m2):
+    """متر مربع -> وحدة ريفيت الداخلية للمساحة (قدم²).
+
+    بارامتر المساحة في ريفيت وحدته قدم²، فكتابة م² مباشرة غلط بمعامل 10.76.
+    """
+    if _HAVE_UNITS:
+        try:
+            return UnitUtils.ConvertToInternalUnits(float(value_m2), UnitTypeId.SquareMeters)
+        except Exception:
+            pass
+    return float(value_m2) * SQ_FT_PER_M2
+
+
+def internal_to_m2(value):
+    """وحدة ريفيت الداخلية للمساحة -> متر مربع."""
+    if _HAVE_UNITS:
+        try:
+            return UnitUtils.ConvertFromInternalUnits(float(value), UnitTypeId.SquareMeters)
+        except Exception:
+            pass
+    return float(value) / SQ_FT_PER_M2

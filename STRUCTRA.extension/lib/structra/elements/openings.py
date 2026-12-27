@@ -232,8 +232,11 @@ def main():
             except Exception as ex:
                 err(u"فشل فتحة {}: {}".format(_s(name), _s(ex)))
                 rows.append([_s(name), _s(host), u"خطأ"])
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"الفتحة", u"النوع", u"النتيجة"]))

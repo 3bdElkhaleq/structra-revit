@@ -223,8 +223,11 @@ def main():
 
             rows.append([lv.Name, u"{}x{}".format(int(sz[0]), int(sz[1])),
                          str(stats["made"]), str(stats["skipped"]), str(stats["failed"])])
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"المنسوب", u"المقاس", u"اتعمل", u"اتخطى", u"فشل"]))

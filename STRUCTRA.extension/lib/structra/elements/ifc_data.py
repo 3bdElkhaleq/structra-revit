@@ -107,8 +107,11 @@ def main():
                 for m in miss:
                     if m not in missing_params:
                         missing_params.append(m)
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     for ent in sorted(counts.keys()):
         rows.append([ent, counts[ent]])
@@ -123,8 +126,11 @@ def main():
             notes=[u"إجمالي العناصر المكتوب عليها: %d" % (sum(counts.values()),),
                    u"عناصر ليها GUID تصدير: %d" % (guid_ok,),
                    u"فئات مش في الخريطة: %s" % (u"، ".join(sorted(unmapped.keys())) or u"—",)])
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"كيان IFC", u"عدد العناصر"]))

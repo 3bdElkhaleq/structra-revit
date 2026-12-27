@@ -48,12 +48,28 @@ def available():
     return True, u"مزوّد %s" % (prov,)
 
 
+def _warn(msg):
+    """تحذير في اللوج: أي فشل في الخطوات الضبابية لازم يبان."""
+    try:
+        from structra import sessionlog
+        sessionlog.step(u"ai", msg)
+    except Exception:
+        try:
+            print(u"[STRUCTRA] %s" % (msg,))
+        except Exception:
+            pass
+
+
 def _call_model(prompt, timeout=20):
     """نداء واحد للموديل — بس لو مفعّل. بيرجع نص أو None."""
     ok, why = available()
     if not ok:
         return None
     s = settings()
+    endpoint = (s.get("endpoint") or u"").strip()
+    if not endpoint.lower().startswith("https://"):
+        _warn(u"مرفوض: الـendpoint لازم https — المفتاح مش بيتبعت على اتصال غير مشفّر (%s)" % (endpoint or u"فاضي",))
+        return None
     try:
         import urllib.request
         body = json.dumps({
@@ -61,7 +77,7 @@ def _call_model(prompt, timeout=20):
             "messages": [{"role": "user", "content": prompt}],
             "temperature": 0,
         }).encode("utf-8")
-        req = urllib.request.Request(s.get("endpoint"),
+        req = urllib.request.Request(endpoint,
                                      data=body,
                                      headers={"Content-Type": "application/json"})
         key_env = s.get("api_key_env") or u"STRUCTRA_AI_KEY"
@@ -74,7 +90,8 @@ def _call_model(prompt, timeout=20):
             return data["choices"][0]["message"]["content"]
         except Exception:
             return data.get("content") or data.get("text")
-    except Exception:
+    except Exception as ex:
+        _warn(u"نداء الموديل فشل: %s — بنكمّل بالمسار الحتمي" % (ex,))
         return None
 
 

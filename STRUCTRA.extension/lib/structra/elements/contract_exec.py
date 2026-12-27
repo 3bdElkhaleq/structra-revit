@@ -65,8 +65,11 @@ def main():
                    u"إجمالي المنفذ: %s" % (boq.money(t["executed_value"]),),
                    u"الفرق: %s" % (boq.money(t["diff_value"]),),
                    u"نسبة الإنجاز: %s" % (u"—" if t["progress"] is None else u"%.0f%%" % (t["progress"],),)])
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"#", u"البند", u"الوحدة", u"المتعاقد", u"المنفذ", u"الفرق",

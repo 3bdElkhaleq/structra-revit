@@ -174,8 +174,11 @@ def main():
                         if failed <= 5:
                             err(u"فشل بلاطة البحر {} على {}: {}".format(bay, lv.Name, _s(ex)))
             rows.append([lv.Name, u"{}".format(int(t)), str(made), str(skipped), str(failed)])
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"المنسوب", u"السماكة (مم)", u"اتعمل", u"اتخطى", u"فشل"]))

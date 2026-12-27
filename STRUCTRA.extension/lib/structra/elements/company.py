@@ -146,8 +146,11 @@ def main():
                        u"إجمالي المحتجز: %s" % (boq.money(t["retention"]),),
                        u"إجمالي الصافي: %s" % (boq.money(t["net"]),),
                        u"نسبة الإنجاز: %s" % (u"—" if t["progress"] is None else u"%.0f%%" % (t["progress"],),)])
-        finally:
             tr.Commit()
+        except Exception:
+            if tr.HasStarted():
+                tr.RollBack()
+            raise
         LOG.append(u"")
         LOG.append(table(rows, [u"المشروع", u"مقاولين", u"تعاقدي", u"منفذ", u"محتجز", u"صافي", u"الإنجاز"]))
         LOG.append(u"")

@@ -146,8 +146,11 @@ def main():
                     info(u"بارامترات التايتل بلوك المتاحة على الشيت {}: {}".format(
                         sh.SheetNumber, u" | ".join(param_names(tbs[0])[:40])))
                     shown = True
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows[:60], [u"الشيت", u"اتكتب", u"ناقص", u"الحقول الناقصة"]))

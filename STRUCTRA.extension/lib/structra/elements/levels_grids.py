@@ -142,8 +142,11 @@ def step_levels():
                     ok(u"منسوب جديد: {} على {} م".format(name, fmt(z_m, 2)))
                 except Exception as ex:
                     err(u"فشل إنشاء منسوب {}: {}".format(name, _s(ex)))
-        finally:
             _tr.Commit()
+        except Exception:
+            if _tr.HasStarted():
+                _tr.RollBack()
+            raise
 
     # فحص الارتفاعات بعد الإنشاء
     lv_all = all_levels()
@@ -192,8 +195,11 @@ def step_views():
                 ok(u"مسقط جديد للمنسوب {}: {}".format(lv.Name, vp.Name))
             except Exception as ex:
                 err(u"فشل إنشاء مسقط للمنسوب {}: {}".format(lv.Name, _s(ex)))
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
     if n_new == 0:
         info(u"كل المناسيب عندها مساقط - مفيش جديد.")
 

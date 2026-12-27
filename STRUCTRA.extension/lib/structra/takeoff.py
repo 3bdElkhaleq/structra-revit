@@ -4,6 +4,8 @@
 كل رقم جاي من هندسة العنصر نفسه أو من حديد مرسوم عليه. اللي مش مقروء بيظهر
 بالسبب وبالحقل المطلوب — مفيش أرقام مخترعة ومفيش تخطي صامت.
 """
+from structra.logs import swallowed
+from structra.units import MM_PER_FT
 import math
 
 import Autodesk.Revit.DB as _DB
@@ -12,7 +14,7 @@ STEEL_DENSITY = 7850.0  # كجم/م³
 
 FT3_TO_M3 = 0.028316846592
 FT2_TO_M2 = 0.09290304
-FT_TO_MM = 304.8
+FT_TO_MM = MM_PER_FT
 
 STRUCT_BICS = [
     "OST_StructuralColumns", "OST_Columns",
@@ -120,13 +122,13 @@ def geometry(el):
                     try:
                         if item.Faces.Size == 0:
                             continue
-                    except Exception:
-                        pass
+                    except Exception as _ex:
+                        swallowed(u"takeoff.py:124", _ex)
                     solids += 1
                     try:
                         vol_ft3 += float(item.Volume)
-                    except Exception:
-                        pass
+                    except Exception as _ex:
+                        swallowed(u"takeoff.py:129", _ex)
                     for e in item.Edges:
                         for p in e.Tessellate():
                             q = inv.OfPoint(p) if inv is not None else p
@@ -205,8 +207,8 @@ def rebar_kg(doc, el):
                 if p is not None and p.HasValue:
                     try:
                         n = int(p.AsInteger()) or 1
-                    except Exception:
-                        pass
+                    except Exception as _ex:
+                        swallowed(u"takeoff.py:209", _ex)
             ln = 0.0
             for nm in (u"Total Length", u"Bar Length"):
                 p = rb.LookupParameter(nm)

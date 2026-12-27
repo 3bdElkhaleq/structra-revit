@@ -6,6 +6,8 @@
 الأبعاد والمناسيب بتترسم كنصوص وخطوط على الشيت، والحديد بيتحاول يتعلّم عليه
 بـIndependentTag؛ لو الواجهة مش متاحة في النسخة، الكولات بتتكتب كنص والتقرير بيقول كده.
 """
+from structra.logs import swallowed
+from structra.units import MM_PER_FT
 import os
 
 from Autodesk.Revit.DB import *
@@ -77,8 +79,8 @@ def _type_name(el):
         t = doc.GetElement(el.GetTypeId())
         if t is not None:
             return t.Name or u""
-    except Exception:
-        pass
+    except Exception as _ex:
+        swallowed(u"elements/shop_drawing.py:81", _ex)
     return u""
 
 
@@ -98,9 +100,9 @@ def _dims_mm(el):
         bb = None
     if bb is None:
         return {}
-    dx = abs(bb.Max.X - bb.Min.X) * 304.8
-    dy = abs(bb.Max.Y - bb.Min.Y) * 304.8
-    dz = abs(bb.Max.Z - bb.Min.Z) * 304.8
+    dx = abs(bb.Max.X - bb.Min.X) * MM_PER_FT
+    dy = abs(bb.Max.Y - bb.Min.Y) * MM_PER_FT
+    dz = abs(bb.Max.Z - bb.Min.Z) * MM_PER_FT
     b = min(dx, dy)
     l = max(dx, dy)
     return {"b": round(b, 1), "l": round(l, 1), "h": round(dz, 1), "t": round(dz, 1)}
@@ -120,8 +122,8 @@ def _rebars_of(el):
                 "qty": int(sheet_out.get_num(rb, QTY_NAMES, 0) or 0),
                 "_el": rb,
             })
-    except Exception:
-        pass
+    except Exception as _ex:
+        swallowed(u"elements/shop_drawing.py:124", _ex)
     return out
 
 
@@ -129,9 +131,9 @@ def _level_of(el):
     try:
         lv = doc.GetElement(el.LevelId)
         if lv is not None:
-            return (lv.Name or u"", lv.ProjectElevation * 304.8)
-    except Exception:
-        pass
+            return (lv.Name or u"", lv.ProjectElevation * MM_PER_FT)
+    except Exception as _ex:
+        swallowed(u"elements/shop_drawing.py:134", _ex)
     return (u"", None)
 
 
@@ -153,8 +155,8 @@ def _make_sheet(number, name, size=None):
         try:
             if name:
                 old.SheetName = name
-        except Exception:
-            pass
+        except Exception as _ex:
+            swallowed(u"elements/shop_drawing.py:157", _ex)
         return old
     size = (size or CONFIG.get("sheet_size") or u"A1")
     sym = _common.titleblock_symbol([size, u"A3" if size == u"A3" else u"A1", u"مترية"])
@@ -198,10 +200,10 @@ def _fit_view(view, el, margin_mm=None):
         bb = el.get_BoundingBox(None)
         if bb is not None:
             box = BoundingBoxXYZ()
-            box.Min = XYZ(bb.Min.X - m / 304.8, bb.Min.Y - m / 304.8,
-                          bb.Min.Z - m / 304.8)
-            box.Max = XYZ(bb.Max.X + m / 304.8, bb.Max.Y + m / 304.8,
-                          bb.Max.Z + m / 304.8)
+            box.Min = XYZ(bb.Min.X - m / MM_PER_FT, bb.Min.Y - m / MM_PER_FT,
+                          bb.Min.Z - m / MM_PER_FT)
+            box.Max = XYZ(bb.Max.X + m / MM_PER_FT, bb.Max.Y + m / MM_PER_FT,
+                          bb.Max.Z + m / MM_PER_FT)
             box.Transform = Transform.Identity
             view.CropBox = box
             view.CropBoxActive = True
@@ -235,8 +237,8 @@ def _plan_view(el):
                 vp = ViewPlan.Create(doc, _common.view_family_type(u"FloorPlan").Id, lv.Id)
                 vp.Name = _unique_view_name(u"PLAN")
                 return vp
-            except Exception:
-                pass
+            except Exception as _ex:
+                swallowed(u"elements/shop_drawing.py:239", _ex)
         vft = _common.view_family_type(u"FloorPlan") or _common.view_family_type(u"Section")
         if vft is None:
             return None
@@ -368,7 +370,7 @@ def _slot_center(rect):
 
 def _mm_pt(x_mm, y_mm):
     """نقطة على الشيت من مليمتر (ريفيت شغال بالقدم)."""
-    return XYZ(float(x_mm) / 304.8, float(y_mm) / 304.8, 0.0)
+    return XYZ(float(x_mm) / MM_PER_FT, float(y_mm) / MM_PER_FT, 0.0)
 
 
 def _unique_view_name(base):
@@ -542,7 +544,7 @@ def _grid_chain(view, grids, bb):
     """
     if len(grids) < 2:
         return 0
-    off = GRID_DIM_OFFSET_MM / 304.8
+    off = GRID_DIM_OFFSET_MM / MM_PER_FT
     made = 0
     for vertical in (True, False):
         sel = sorted([g for g in grids if g["vertical"] == vertical],
@@ -578,7 +580,7 @@ def _circle_mm(view, x_mm, y_mm, r_mm):
     """دايرة على الشيت: Arc حقيقي (زي ما الرسام بيرسم فقاعة المحور)."""
     try:
         return doc.Create.NewDetailCurve(
-            view, Arc.Create(_mm_pt(x_mm, y_mm), r_mm / 304.8, 0.0, 6.28318530718))
+            view, Arc.Create(_mm_pt(x_mm, y_mm), r_mm / MM_PER_FT, 0.0, 6.28318530718))
     except Exception:
         return None
 
@@ -591,19 +593,19 @@ def _grid_bubbles(sheet, frame, view, grids, scale):
     cy = (frame[1] + frame[3]) / 2.0
     try:
         cb = view.CropBox
-        mx = (cb.Min.X + cb.Max.X) / 2.0 * 304.8
-        my = (cb.Min.Y + cb.Max.Y) / 2.0 * 304.8
+        mx = (cb.Min.X + cb.Max.X) / 2.0 * MM_PER_FT
+        my = (cb.Min.Y + cb.Max.Y) / 2.0 * MM_PER_FT
     except Exception:
         return 0
     made = 0
     for g in grids:
         try:
             if g["vertical"]:
-                px_ = cx + (g["pos"] * 304.8 - mx) / float(scale)
+                px_ = cx + (g["pos"] * MM_PER_FT - mx) / float(scale)
                 py_ = frame[3] + BUBBLE_R_MM + 2.0
             else:
                 px_ = frame[0] - BUBBLE_R_MM - 2.0
-                py_ = cy + (g["pos"] * 304.8 - my) / float(scale)
+                py_ = cy + (g["pos"] * MM_PER_FT - my) / float(scale)
             #  جوه الإطار؟ نزقها لجوه شوية
             px_ = min(max(px_, frame[0] + BUBBLE_R_MM), frame[2] - BUBBLE_R_MM)
             py_ = min(max(py_, frame[1] + BUBBLE_R_MM), frame[3] + BUBBLE_R_MM + 2.0)
@@ -620,12 +622,12 @@ def _view_frame_mm(view):
     try:
         cb = view.CropBox
         sc = float(view.Scale or 50)
-        w = abs(cb.Max.X - cb.Min.X) * 304.8 / sc
-        h = abs(cb.Max.Y - cb.Min.Y) * 304.8 / sc
+        w = abs(cb.Max.X - cb.Min.X) * MM_PER_FT / sc
+        h = abs(cb.Max.Y - cb.Min.Y) * MM_PER_FT / sc
         if w > 1 and h > 1:
             return (w, h)
-    except Exception:
-        pass
+    except Exception as _ex:
+        swallowed(u"elements/shop_drawing.py:628", _ex)
     return (120.0, 90.0)
 
 
@@ -669,7 +671,7 @@ def _bbs_rows(el):
             L = None
         if not L:
             try:
-                L = float(rb.TotalLength) * 304.8
+                L = float(rb.TotalLength) * MM_PER_FT
             except Exception:
                 L = None
         shape = u""
@@ -679,8 +681,8 @@ def _bbs_rows(el):
             a = sheet_out.get_len_mm(rb, [u"STRUCTRA_Dim_A", u"A"], None)
             b = sheet_out.get_len_mm(rb, [u"STRUCTRA_Dim_B", u"B"], None)
             c = sheet_out.get_len_mm(rb, [u"STRUCTRA_Dim_C", u"C"], None)
-        except Exception:
-            pass
+        except Exception as _ex:
+            swallowed(u"elements/shop_drawing.py:683", _ex)
         rows.append({
             "mark": r.get("mark") or u"—",
             "dia": (u"T%d" % (int(dia),)) if dia else u"—",
@@ -707,8 +709,8 @@ def _draw_sheet_legacy(sheet, spec, el=None, notes=None):
         _common.ensure_text_type(sheet_layout.TXT_NOTE)
         _common.ensure_text_type(sheet_layout.TXT_TITLE)
         _common.ensure_text_type(2.0)
-    except Exception:
-        pass
+    except Exception as _ex:
+        swallowed(u"elements/shop_drawing.py:711", _ex)
 
     #  لو الشيت فيه تايتل بلوك من الفاميلي، البرواز بتاعه هو الأساس
     has_tb = bool(_common.titleblock_instances(sheet))
@@ -826,8 +828,8 @@ def geom_from_element(el, spec=None, notes=None):
         bb = el.get_BoundingBox(None)
         if bb is not None:
             a, b = bb.Min, bb.Max
-            poly = [(a.X * 304.8, a.Y * 304.8), (b.X * 304.8, a.Y * 304.8),
-                    (b.X * 304.8, b.Y * 304.8), (a.X * 304.8, b.Y * 304.8)]
+            poly = [(a.X * MM_PER_FT, a.Y * MM_PER_FT), (b.X * MM_PER_FT, a.Y * MM_PER_FT),
+                    (b.X * MM_PER_FT, b.Y * MM_PER_FT), (a.X * MM_PER_FT, b.Y * MM_PER_FT)]
     except Exception:
         poly = []
     bars = []
@@ -866,15 +868,15 @@ def _rebar_line(rb):
         if not cs:
             return None
         c = cs[0]
-        return ((c.GetEndPoint(0).X * 304.8, c.GetEndPoint(0).Y * 304.8, c.GetEndPoint(0).Z * 304.8),
-                (c.GetEndPoint(1).X * 304.8, c.GetEndPoint(1).Y * 304.8, c.GetEndPoint(1).Z * 304.8))
+        return ((c.GetEndPoint(0).X * MM_PER_FT, c.GetEndPoint(0).Y * MM_PER_FT, c.GetEndPoint(0).Z * MM_PER_FT),
+                (c.GetEndPoint(1).X * MM_PER_FT, c.GetEndPoint(1).Y * MM_PER_FT, c.GetEndPoint(1).Z * MM_PER_FT))
     except Exception:
         return None
 
 
 def _rebar_dia(rb):
     try:
-        return round(rb.get_Parameter(BuiltInParameter.REBAR_BAR_DIAMETER).AsDouble() * 304.8)
+        return round(rb.get_Parameter(BuiltInParameter.REBAR_BAR_DIAMETER).AsDouble() * MM_PER_FT)
     except Exception:
         return 16
 
@@ -882,7 +884,7 @@ def _rebar_dia(rb):
 def _dim_of(rb, name):
     try:
         pr = rb.LookupParameter(name)
-        return int(round(pr.AsDouble() * 304.8)) if pr else None
+        return int(round(pr.AsDouble() * MM_PER_FT)) if pr else None
     except Exception:
         return None
 
@@ -920,18 +922,18 @@ def _draw_dot(sheet, xy, r):
     """نقطة حديد في القطاع: دايرة صغيرة من ٤ أقواس."""
     try:
         from Autodesk.Revit.DB import Arc, XYZ
-        c = XYZ(xy[0] / 304.8, xy[1] / 304.8, 0.0)
+        c = XYZ(xy[0] / MM_PER_FT, xy[1] / MM_PER_FT, 0.0)
         pts = []
         for i in range(4):
             import math as _m
             a0 = i * _m.pi / 2.0
             a1 = (i + 1) * _m.pi / 2.0
-            pts.append((XYZ(c.X + r / 304.8 * _m.cos(a0), c.Y + r / 304.8 * _m.sin(a0), 0.0),
-                        XYZ(c.X + r / 304.8 * _m.cos(a1), c.Y + r / 304.8 * _m.sin(a1), 0.0)))
+            pts.append((XYZ(c.X + r / MM_PER_FT * _m.cos(a0), c.Y + r / MM_PER_FT * _m.sin(a0), 0.0),
+                        XYZ(c.X + r / MM_PER_FT * _m.cos(a1), c.Y + r / MM_PER_FT * _m.sin(a1), 0.0)))
         for p0, p1 in pts:
-            _draw_line(sheet, (p0.X * 304.8, p0.Y * 304.8), (p1.X * 304.8, p1.Y * 304.8))
-    except Exception:
-        pass
+            _draw_line(sheet, (p0.X * MM_PER_FT, p0.Y * MM_PER_FT), (p1.X * MM_PER_FT, p1.Y * MM_PER_FT))
+    except Exception as _ex:
+        swallowed(u"elements/shop_drawing.py:934", _ex)
 
 
 def draw_sheet(sheet, spec, el=None, notes=None):
@@ -982,8 +984,8 @@ def main():
             e = doc.GetElement(eid)
             if e is not None:
                 els.append(e)
-    except Exception:
-        pass
+    except Exception as _ex:
+        swallowed(u"elements/shop_drawing.py:986", _ex)
     if not els:
         err(u"اختار عنصر واحد أو أكثر، وبعدين اضغط الزرار.")
         return u"\n".join(LOG)
@@ -1072,8 +1074,8 @@ def main():
                 _fit_view(v, el)
                 try:
                     v.Scale = int(sc)   #  مقياس واحد للعرضين — المسقط والقطاع
-                except Exception:
-                    pass
+                except Exception as _ex:
+                    swallowed(u"elements/shop_drawing.py:1076", _ex)
                 try:
                     _n, _failed = _dims_for_view(v, el)
                     dims_made += _n
@@ -1087,10 +1089,10 @@ def main():
                     info(u"أبعاد: اتخطت على «%s» — %s" % (_view_name(v), _ex))
                 try:
                     Viewport.Create(doc, sh.Id, v.Id, pos)
-                except Exception:
-                    pass
+                except Exception as _ex:
+                    swallowed(u"elements/shop_drawing.py:1091", _ex)
                 try:
-                    _cxm, _cym = pos.X * 304.8, pos.Y * 304.8
+                    _cxm, _cym = pos.X * MM_PER_FT, pos.Y * MM_PER_FT
                     _fw, _fh = _view_frame_mm(v)
                     _fr = (_cxm - _fw / 2.0, _cym - _fh / 2.0, _cxm + _fw / 2.0, _cym + _fh / 2.0)
                     for a, b in _rect_lines(_fr):
@@ -1110,8 +1112,8 @@ def main():
                                 else:
                                     note(sh, _it[1][0], _it[1][1], _it[2], _TXT_NOTE_NAME,
                                          align=_ALIGN_LEFT)
-                except Exception:
-                    pass
+                except Exception as _ex:
+                    swallowed(u"elements/shop_drawing.py:1114", _ex)
                 try:
                     _gr = _grids_for(el, v)
                     if _gr:
@@ -1133,8 +1135,11 @@ def main():
                          u"%s (%d عرض)" % (u"تم" if views else u"شيت بدون عرض", len(views)),
                          u"%d" % (len(spec["callouts"]),),
                          u"%d" % (tagged,), u"%d" % (grids_made,)] + ([u"، ".join(spec["missing"])] if spec["missing"] else [u"—"]))
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"الشيت", u"العنصر", u"الحالة", u"كولات", u"تاجات", u"ملاحظات"]))

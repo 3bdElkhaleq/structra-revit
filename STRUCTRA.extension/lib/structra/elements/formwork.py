@@ -6,6 +6,7 @@
 # ============================================================================
 
 
+from structra.units import MM_PER_FT, m2_to_internal
 import Autodesk.Revit.DB
 import Autodesk.Revit.DB.Architecture
 from Autodesk.Revit.DB import *
@@ -125,7 +126,7 @@ def to_mm(feet):
     try:
         return UnitUtils.ConvertFromInternalUnits(float(feet), UnitTypeId.Millimeters)
     except Exception:
-        return float(feet) * 304.8
+        return float(feet) * MM_PER_FT
 
 def fmt(v, d=2):
     try:
@@ -276,7 +277,7 @@ def formwork_area(el):
     if bic in (code("OST_Floors"), code("OST_StructuralFoundation_Slab")):
         # مساحة السقف من الحجم ÷ السماكة (بتخصم الفتحات)
         if volume and H > 1:
-            soffit = (volume * 304.8 * 304.8 * 304.8) / H / m2
+            soffit = (volume * MM_PER_FT * MM_PER_FT * MM_PER_FT) / H / m2
             src = u"من الحجم ÷ السماكة"
         else:
             soffit = Lx * Ly / m2
@@ -358,7 +359,8 @@ def main():
                 if prm is not None:
                     try:
                         if prm.StorageType == StorageType.Double:
-                            prm.Set(area)          # المساحة بوحدة المشروع
+                            #  المساحة محسوبة بالمتر المربع، والبارامتر وحدته قدم²
+                            prm.Set(m2_to_internal(area))
                             wrote += 1
                         elif prm.StorageType == StorageType.String:
                             prm.Set(fmt(area, 2))
@@ -366,8 +368,11 @@ def main():
                     except Exception as ex:
                         warn(u"{}: مش قادر أكتب المساحة في '{}': {}".format(
                             mark, pname, _s(ex)))
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
 
     for r in rows:
         LOG.append(u"      - " + r)

@@ -172,8 +172,11 @@ def main():
                 counter += 1
                 n_bars += 1
             rows.append([mark, str(len(rs)), str(got)])
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
 
     LOG.append(u"")
     if rows:
@@ -206,8 +209,11 @@ def main():
                     note(sheet, float(CONFIG.get("label_x_mm") or 20.0), y, txt)
                     y -= step
                 ok(u"{} علامة اتكتبت على الشيت {}.".format(min(len(labels), mx), sheet.SheetNumber))
-            finally:
                 _tr.Commit()
+            except Exception:
+                if _tr.HasStarted():
+                    _tr.RollBack()
+                raise
             if len(labels) > mx:
                 info(u"في {} علامة كمان مش مكتوبة (label_max = {}).".format(len(labels) - mx, mx))
 

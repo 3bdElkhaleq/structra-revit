@@ -5,6 +5,7 @@
 #  بينادي عليه من زرار الإضافة: run(doc, uidoc, overrides)
 # ============================================================================
 
+from structra.units import MM_PER_FT
 import math
 import re
 
@@ -173,14 +174,14 @@ def apply_inputs():
 
 
 def mm(v):
-    return v / 304.8
+    return v / MM_PER_FT
 
 def to_mm(feet):
     """وحدة ريفيت الداخلية -> مليمتر عبر UnitUtils."""
     try:
         return UnitUtils.ConvertFromInternalUnits(float(feet), UnitTypeId.Millimeters)
     except Exception:
-        return float(feet) * 304.8
+        return float(feet) * MM_PER_FT
 
 def fmt(v, d=1):
     try:
@@ -365,8 +366,14 @@ def local_extents(el):
 #  4) رسم الحديد
 # ============================================================================
 _BAR_TYPES = {}
+_BAR_TYPES_DOC = [None]
 
 def find_bar_type(dia_mm):
+    from structra.elements import _common as _cm
+    k = _cm.doc_key()
+    if _BAR_TYPES_DOC[0] != k:
+        _BAR_TYPES.clear()
+        _BAR_TYPES_DOC[0] = k
     if dia_mm in _BAR_TYPES:
         return _BAR_TYPES[dia_mm]
     found = None
@@ -737,8 +744,11 @@ def main():
                     done += 1
             except Exception as ex:
                 err(u"خطأ غير متوقع: {}".format(_s(ex)))
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
 
     LOG.append(u"")
     ok(u"خلص: {} بلاطة من {}".format(done, len(elements)))

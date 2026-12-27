@@ -5,6 +5,7 @@
 تحقق من المقياس -> أقواس = أبواب -> بلوكات مش معروفة = «مش متأكد» ->
 معاينة إلزامية -> رسم Walls + Openings -> مساحات (مباني/محارة/دهان).
 """
+from structra.units import MM_PER_FT
 import math
 
 from Autodesk.Revit.DB import *
@@ -19,7 +20,7 @@ uidoc = None
 LOG = []
 
 THICKNESSES = [120.0, 200.0, 250.0]
-MM = 1.0 / 304.8
+MM = 1.0 / MM_PER_FT
 
 
 def ok(m): LOG.append(u"[تم] " + m)
@@ -46,7 +47,7 @@ def to_mm(v):
     try:
         return UnitUtils.ConvertFromInternalUnits(float(v), UnitTypeId.Millimeters)
     except Exception:
-        return float(v) * 304.8
+        return float(v) * MM_PER_FT
 
 
 CONFIG = {

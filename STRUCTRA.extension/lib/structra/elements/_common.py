@@ -759,10 +759,34 @@ def viewport_ids(sheet):
 # ---------------------------------------------------------------------------
 #  رسم على الشيت (خطوط تفاصيل + نصوص)
 # ---------------------------------------------------------------------------
+def doc_key(d=None):
+    """مفتاح المستند للكاش: المشروع الحالي — عشان كاش مشروع مايتسرّبش لمشروع تاني."""
+    d = d if d is not None else globals().get("doc")
+    parts = []
+    for attr in ("Title", "PathName"):
+        try:
+            parts.append(u"%s" % (getattr(d, attr, u"") or u"",))
+        except Exception:
+            parts.append(u"")
+    try:
+        parts.append(u"%s" % (d.Id.IntegerValue,))
+    except Exception:
+        try:
+            parts.append(u"%s" % (d.Id,))
+        except Exception:
+            parts.append(u"")
+    return u"|".join(parts)
+
+
 _TEXT_TYPE_CACHE = {}
+_TEXT_TYPE_DOC = [None]
 
 
 def text_type(pref_name):
+    k = doc_key()
+    if _TEXT_TYPE_DOC[0] != k:
+        _TEXT_TYPE_CACHE.clear()
+        _TEXT_TYPE_DOC[0] = k
     key = (pref_name or u"").strip()
     if key in _TEXT_TYPE_CACHE:
         return _TEXT_TYPE_CACHE[key]

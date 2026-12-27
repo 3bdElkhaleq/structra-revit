@@ -103,8 +103,11 @@ def main():
             [30, 95, 30, 95], row_h=10.0,
             sheet_number=num, sheet_name=u"%s %s" % (prefix, CONFIG.get("subject") or ar),
             notes=[u"%s — %s" % (ar, en), u"STRUCTRA · %s" % (project_name() or u"",)])
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"البيان", u"القيمة", u"البيان", u"القيمة"]))

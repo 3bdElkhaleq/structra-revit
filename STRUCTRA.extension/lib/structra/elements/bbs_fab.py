@@ -184,8 +184,11 @@ def main():
                    u"هدر القص المسموح %.1f%% = %.1f كجم · زيادات وكراسي %.1f%% = %.1f كجم"
                    % (t["waste_pct"], t["waste_kg"], t["chairs_pct"], t["chairs_kg"]),
                    u"كمية الشراء: %.2f طن" % (t["purchase_t"],)])
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"Bar Mark", u"العنصر", u"القطر", u"الشكل", u"A", u"B", u"C",

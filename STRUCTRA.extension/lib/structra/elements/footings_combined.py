@@ -5,6 +5,7 @@
 #  بينادي عليه من زرار الإضافة: run(doc, uidoc, overrides)
 # ============================================================================
 
+from structra.units import MM_PER_FT
 import math
 import re
 
@@ -194,14 +195,14 @@ def mm(v):
     try:
         return UnitUtils.ConvertToInternalUnits(float(v), UnitTypeId.Millimeters)
     except Exception:
-        return float(v) / 304.8
+        return float(v) / MM_PER_FT
 
 def to_mm(feet):
     """وحدة ريفيت الداخلية -> مليمتر عبر UnitUtils."""
     try:
         return UnitUtils.ConvertFromInternalUnits(float(feet), UnitTypeId.Millimeters)
     except Exception:
-        return float(feet) * 304.8
+        return float(feet) * MM_PER_FT
 
 def fmt(v, d=1):
     try:
@@ -404,8 +405,14 @@ def local_extents(el):
 #  5) إنشاء الحديد
 # ============================================================================
 _BAR_TYPES = {}
+_BAR_TYPES_DOC = [None]
 
 def find_bar_type(dia_mm):
+    from structra.elements import _common as _cm
+    k = _cm.doc_key()
+    if _BAR_TYPES_DOC[0] != k:
+        _BAR_TYPES.clear()
+        _BAR_TYPES_DOC[0] = k
     """يدور على RebarBarType قطره = القطر المطلوب."""
     if dia_mm in _BAR_TYPES:
         return _BAR_TYPES[dia_mm]
@@ -820,7 +827,7 @@ def reinforce_footing(el):
                         break
                 if made:
                     total = made * ny
-                    tie_len = (z_top - z_bot) * 304.8 + 2.0 * leg
+                    tie_len = (z_top - z_bot) * MM_PER_FT + 2.0 * leg
                     created.append(u"روابط {}T{}×{}".format(
                         total, fmt(tie_dia, 0), fmt(tie_len, 0)))
                     bbs.append(u"روابط: {} سيخ T{} - طول {} مم - تباعد {} مم".format(
@@ -880,8 +887,11 @@ def main():
             except Exception as ex:
                 err(u"خطأ غير متوقع في عنصر {}: {}".format(
                     _s(getattr(el, "Id", "?")), _s(ex)))
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
 
     LOG.append(u"")
     ok(u"خلص: {} قاعدة من {}".format(done, len(elements)))

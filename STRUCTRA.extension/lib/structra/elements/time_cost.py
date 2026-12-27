@@ -131,8 +131,11 @@ def main():
             notes=[u"عناصر: %d · عناصر بتكلفة: %d · إجمالي التكلفة: %.0f"
                    % (len(rows), cost_known, total_cost),
                    u"تاريخ المرجع: %s" % (CONFIG.get("as_of") or u"—",)])
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows[:60], [u"العنصر", u"البداية", u"النهاية", u"المدة", u"الحالة", u"التكلفة"]))

@@ -143,8 +143,11 @@ def main():
             except Exception as ex:
                 err(u"فشل إنشاء الشيت {}: {}".format(number, _s(ex)))
                 rows.append([number, name, u"فشل", u"-"])
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"رقم الشيت", u"الاسم", u"النتيجة", u"المقاس"]))

@@ -7,6 +7,8 @@
 كل حاجة تانية بتتحسب: Ld، التماسك، طول الجنش، عدد الأسياخ، طول القطع، الوزن.
 اللي مش معروف من الدليل بيظهر «ناقص» ومش بيتخترع.
 """
+from structra.logs import swallowed
+from structra.units import MM_PER_FT
 import math
 import os
 import re
@@ -238,8 +240,8 @@ def advanced_defaults():
                       "bar_surface", "fire_rating_h"):
                 if k in d and d[k] not in (None, u""):
                     out[k] = d[k]
-    except Exception:
-        pass
+    except Exception as _ex:
+        swallowed(u"rebar.py:242", _ex)
     return out
 
 
@@ -324,8 +326,8 @@ def apply(doc, els, engine, values, log=None):
             except Exception:
                 try:
                     tr.RollBack()
-                except Exception:
-                    pass
+                except Exception as _ex:
+                    swallowed(u"rebar.py:328", _ex)
                 raise
         except Exception as ex:
             lines.append(u"- تحذير: مش قادر أكتب التسليح على العناصر (%s)" % (ex,))
@@ -337,7 +339,7 @@ def apply(doc, els, engine, values, log=None):
 # ---------------------------------------------------------------------------
 def _mm(v):
     try:
-        return float(v) * 304.8
+        return float(v) * MM_PER_FT
     except Exception:
         return None
 
@@ -440,8 +442,8 @@ def derived_report(engine, els, values, over=None):
                 if p is not None and p.HasValue and (p.AsString() or u"").strip():
                     name = (p.AsString() or u"").strip()
                     break
-        except Exception:
-            pass
+        except Exception as _ex:
+            swallowed(u"rebar.py:444", _ex)
         name = name or u"(بدون علامة)"
         if dims is None:
             rows.append(u"- %s: الأبعاد مش متاحة — القيم المحسوبة ناقصة" % (name,))

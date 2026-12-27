@@ -285,8 +285,11 @@ def main():
                     warn(u"التصدير النصي فشل: " + _s(ex))
             else:
                 info(u"export_text = True لكن export_folder فاضي.")
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
 
     LOG.append(u"")
     ok(u"الجدول: {}   |   {}".format(name, u"اتعمل جديد" if created else u"اتحدّث"))

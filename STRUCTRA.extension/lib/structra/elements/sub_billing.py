@@ -70,8 +70,11 @@ def main():
                    % (boq.money(t["contract_value"]), boq.money(t["executed_value"]),
                       boq.money(t["retention"]), boq.money(t["net"])),
                    u"نسبة المحتجز: %s%%" % (boq.qty(CONFIG.get("retention_pct"), 1),)])
-    finally:
         tr.Commit()
+    except Exception:
+        if tr.HasStarted():
+            tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"مقاول الباطن", u"بنود", u"التعاقد", u"المنفذ",

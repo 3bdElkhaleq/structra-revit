@@ -222,8 +222,11 @@ def main():
                     except Exception as ex:
                         n_fail += 1
                         err(u"فشل تفصيلة {} {}: {}".format(mark, pos_name, _s(ex)))
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
 
     LOG.append(u"")
     if rows:

@@ -7,6 +7,7 @@
 ومايحسبوش أي هندسة بنفسهم.
 """
 
+from structra.logs import swallowed
 import math
 
 from structra import sheet_layout as SL
@@ -695,8 +696,8 @@ def check_layout(model):
             printed = float(row.get("total"))
             if abs(printed - total_m) > 0.15:
                 problems.append(u"الطول الكلي غلط: %s — المفروض %.1f" % (row.get("mark"), total_m))
-        except Exception:
-            pass
+        except Exception as _ex:
+            swallowed(u"sheet_model.py:698", _ex)
 
     for slot in model["slots"]:
         fr = inset_rect(slot, 3.0)

@@ -4,6 +4,8 @@
 كل تقرير بيتعمل في Drafting View باسم ثابت: لو موجود بيتشال ويتعمل من جديد،
 فالتشغيل التاني بيدي نفس النتيجة (مفيش جدولين ولا نصوص متراكمة).
 """
+from structra.logs import swallowed
+from structra.units import MM_PER_FT
 import os
 
 from Autodesk.Revit.DB import (FilteredElementCollector, Transaction, ViewDrafting, XYZ,
@@ -26,8 +28,8 @@ def get_num(el, names, default=None):
         try:
             if not p.HasValue():
                 return default
-        except Exception:
-            pass
+        except Exception as _ex:
+            swallowed(u"sheet_out.py:30", _ex)
         try:
             return float(p.AsDouble())
         except Exception:
@@ -44,7 +46,7 @@ def get_len_mm(el, names, default=None):
     v = get_num(el, names, None)
     if v is None:
         return default
-    return v * 304.8
+    return v * MM_PER_FT
 
 
 def get_txt(el, names, default=u""):
@@ -56,14 +58,14 @@ def get_txt(el, names, default=u""):
         try:
             if not p.HasValue():
                 return default
-        except Exception:
-            pass
+        except Exception as _ex:
+            swallowed(u"sheet_out.py:60", _ex)
         try:
             s = p.AsString()
             if s:
                 return s
-        except Exception:
-            pass
+        except Exception as _ex:
+            swallowed(u"sheet_out.py:66", _ex)
         try:
             return p.AsValueString() or default
         except Exception:
@@ -79,10 +81,10 @@ def drafting_view(doc, name):
             try:
                 if (v.Name or u"").strip() == name.strip():
                     doc.Delete(v.Id)
-            except Exception:
-                pass
-    except Exception:
-        pass
+            except Exception as _ex:
+                swallowed(u"sheet_out.py:83", _ex)
+    except Exception as _ex:
+        swallowed(u"sheet_out.py:85", _ex)
     try:
         vft = None
         for t in FilteredElementCollector(doc).OfClass(ViewFamilyType).ToElements():
@@ -90,15 +92,15 @@ def drafting_view(doc, name):
                 if u"drafting" in (t.ViewFamily.ToString() or u"").lower():
                     vft = t
                     break
-            except Exception:
-                pass
+            except Exception as _ex:
+                swallowed(u"sheet_out.py:94", _ex)
         if vft is None:
             return None
         v = ViewDrafting.Create(doc, vft.Id)
         try:
             v.Name = name
-        except Exception:
-            pass
+        except Exception as _ex:
+            swallowed(u"sheet_out.py:101", _ex)
         return v
     except Exception:
         return None
@@ -117,14 +119,14 @@ def sheet_for(doc, number, name):
     try:
         sh.SheetNumber = number
         sh.SheetName = name
-    except Exception:
-        pass
+    except Exception as _ex:
+        swallowed(u"sheet_out.py:121", _ex)
     return sh
 
 
 def place(doc, sheet, view, x_mm=20.0, y_mm=20.0):
     try:
-        return Viewport.Create(doc, sheet.Id, view.Id, XYZ(x_mm / 304.8, y_mm / 304.8, 0.0))
+        return Viewport.Create(doc, sheet.Id, view.Id, XYZ(x_mm / MM_PER_FT, y_mm / MM_PER_FT, 0.0))
     except Exception:
         return None
 
@@ -168,8 +170,8 @@ def export_pdf(doc, folder, sheet_ids, name=u""):
         try:
             opts.FileName = name or u"STRUCTRA"
             opts.Combine = False
-        except Exception:
-            pass
+        except Exception as _ex:
+            swallowed(u"sheet_out.py:172", _ex)
         doc.Export(folder, List([ElementId(i) for i in sheet_ids]), opts)
         return (True, folder)
     except Exception as ex:

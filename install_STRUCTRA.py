@@ -24,6 +24,13 @@ def log(msg):
         pass
 
 
+def _is_user_data(rel, fname):
+    """ملفات المستخدم اللي التثبيت مايلمسهاش: الإعدادات والسكربتات المخصوصة."""
+    if fname == "STRUCTRA_config.json":
+        return True
+    return rel.split(os.sep)[0] in ("CustomScripts",) or "CustomScripts" in rel
+
+
 def pyrevit_dirs():
     out = []
     appdata = os.environ.get("APPDATA")
@@ -50,23 +57,54 @@ def main():
     except Exception as e:
         log(u"مش قادر أعمل مجلد الإضافات (%s) — التثبيت كمّل بدون نسخ." % (e,))
         return 0
+    import time
+    stamp = time.strftime("%Y%m%d-%H%M%S")
     for name in EXTENSIONS:
         src = os.path.join(HERE, name)
         if not os.path.isdir(src):
             log(u"%s مش موجود في حزمة التثبيت — اتجاهل." % (name,))
             continue
         dst = os.path.join(target, name)
+        backup_root = os.path.join(target, "_STRUCTRA_backup_%s" % (stamp,), name)
+        copied = backed = 0
         try:
-            if os.path.isdir(dst):
-                shutil.rmtree(dst)
-            shutil.copytree(src, dst)
-            log(u"اتنسخ %s → %s" % (name, dst))
+            for root, dirs, files in os.walk(src):
+                rel = os.path.relpath(root, src)
+                dest_dir = dst if rel == "." else os.path.join(dst, rel)
+                try:
+                    os.makedirs(dest_dir, exist_ok=True)
+                except Exception as e:
+                    log(u"مش قادر أعمل مجلد %s: %s — كمّلنا." % (dest_dir, e))
+                    continue
+                for f in files:
+                    sp = os.path.join(root, f)
+                    dp = os.path.join(dest_dir, f)
+                    #  ملفات المستخدم: مانلمسهاش أصلًا
+                    if os.path.exists(dp) and _is_user_data(rel, f):
+                        log(u"محفوظ زي ما هو (ملف مستخدم): %s" % (dp,))
+                        continue
+                    #  بناخد نسخة من أي ملف موجود قبل ما نغطّيه
+                    if os.path.exists(dp):
+                        try:
+                            bp = os.path.join(backup_root, rel, f) if rel != "." else os.path.join(backup_root, f)
+                            os.makedirs(os.path.dirname(bp), exist_ok=True)
+                            shutil.copy2(dp, bp)
+                            backed += 1
+                        except Exception as e:
+                            log(u"نسخة احتياطية فشلت لـ %s: %s — كمّلنا." % (f, e))
+                    try:
+                        shutil.copy2(sp, dp)
+                        copied += 1
+                    except Exception as e:
+                        log(u"نسخ %s فشل: %s — كمّلنا." % (f, e))
+            log(u"%s: اتنسخ %d ملف فوق الموجود (مفيش حذف). نسخة احتياطية لـ %d ملف متغيّر في %s"
+                % (name, copied, backed, os.path.join(target, "_STRUCTRA_backup_%s" % (stamp,))))
             if name == "PyRebar.extension":
                 log(u"PyRebar اتثبت: أداة مراجعة حديد التسليح — بتكشف الأسياخ القصيرة/الطويلة، "
                     u"المكررة، والمخفية، وتعدّد بالقطر، وتحسب الكتلة ونسبة الحديد للخرسانة. "
                     u"له تاب مستقل باسم pyRebar، ومش بيغيّر تاب STRUCTRA ولا أزراره.")
         except Exception as e:
-            log(u"نسخ %s فشل: %s — كمّلنا." % (name, e))
+            log(u"تثبيت %s واجه مشكلة: %s — كمّلنا." % (name, e))
     log(u"نهاية التثبيت. افتح ريفيت، هتلاقي تاب STRUCTRA وتاب pyRebar.")
     return 0
 

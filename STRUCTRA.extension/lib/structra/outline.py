@@ -5,13 +5,14 @@
 حدودها من الوش الأفقي الكبير ونقسّمها لمستطيلات، وكل مستطيل بيتسلّح لوحده.
 """
 
+from structra.units import MM_PER_FT
 import Autodesk.Revit.DB as _DB
 
 TOL = 1.0  # مم
 
 
 def _mm(v):
-    return float(v) * 304.8
+    return float(v) * MM_PER_FT
 
 
 def polygon(el, T=None):

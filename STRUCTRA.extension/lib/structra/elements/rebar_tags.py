@@ -7,6 +7,8 @@
   «متخطى» بسببه — مفيش تكديس.
 - النص من علامة السيخ في الموديل (نفس اللي في BBS).
 """
+from structra.logs import swallowed
+from structra.units import MM_PER_FT
 from Autodesk.Revit.DB import *
 from Autodesk.Revit.DB.Structure import *
 
@@ -70,12 +72,12 @@ def _dot3(a, b):
 def _to_plane(p, plane):
     o, r, u = plane
     d = (p[0] - o[0], p[1] - o[1], p[2] - o[2])
-    return (_dot3(d, r) * 304.8, _dot3(d, u) * 304.8)  # مم
+    return (_dot3(d, r) * MM_PER_FT, _dot3(d, u) * MM_PER_FT)  # مم
 
 
 def _from_plane(pt, plane):
     o, r, u = plane
-    x, y = pt[0] / 304.8, pt[1] / 304.8
+    x, y = pt[0] / MM_PER_FT, pt[1] / MM_PER_FT
     return XYZ(o[0] + r[0] * x + u[0] * y,
                o[1] + r[1] * x + u[1] * y,
                o[2] + r[2] * x + u[2] * y)
@@ -103,8 +105,8 @@ def _hosts():
             el = doc.GetElement(eid)
             if el is not None:
                 out.append(el)
-    except Exception:
-        pass
+    except Exception as _ex:
+        swallowed(u"elements/rebar_tags.py:107", _ex)
     if out:
         return out
     for nm in STRUCT_BICS:
@@ -137,8 +139,8 @@ def _rebars_for(hosts):
                 hv = None
             if not hosts_ids or hv in hosts_ids:
                 out.append(rb)
-    except Exception:
-        pass
+    except Exception as _ex:
+        swallowed(u"elements/rebar_tags.py:141", _ex)
     return out
 
 
@@ -224,8 +226,8 @@ def _try_mra(view, p, plane):
             except Exception:
                 try:
                     opts.SetAdditionalReferencesToDimension(refs)
-                except Exception:
-                    pass
+                except Exception as _ex:
+                    swallowed(u"elements/rebar_tags.py:228", _ex)
         MultiReferenceAnnotation.Create(doc, view.Id, opts)
         return True
     except Exception:
@@ -242,8 +244,8 @@ def _tag_single(view, p, plane, tag_type):
                                   TagOrientation.Horizontal, _from_plane(p["head"], plane))
         try:
             t.TaggedLocalElementId = p["ref_bar"]["_el"].Id
-        except Exception:
-            pass
+        except Exception as _ex:
+            swallowed(u"elements/rebar_tags.py:246", _ex)
         return True
     except Exception:
         return False
@@ -290,8 +292,8 @@ def tag_view(document, view, rebars, host_box=None, max_tags=None,
                     existing.add(t.TaggedLocalElementId.IntegerValue)
                 except Exception:
                     continue
-        except Exception:
-            pass
+        except Exception as _ex:
+            swallowed(u"elements/rebar_tags.py:294", _ex)
         already = [b for b in bars if b["id"] in existing]
         bars = [b for b in bars if b["id"] not in existing]
         if not bars:
@@ -309,8 +311,8 @@ def tag_view(document, view, rebars, host_box=None, max_tags=None,
                     q = b["_el"].LookupParameter(u"STRUCTRA_Tag_View")
                     if q is not None:
                         q.Set(vid)
-            except Exception:
-                pass
+            except Exception as _ex:
+                swallowed(u"elements/rebar_tags.py:313", _ex)
 
         for p in res["placements"]:
             done = False
@@ -385,8 +387,8 @@ def main():
     except Exception as ex:
         try:
             tr.RollBack()
-        except Exception:
-            pass
+        except Exception as _ex:
+            swallowed(u"elements/rebar_tags.py:389", _ex)
         err(u"خطأ أثناء وضع التاجات: %s" % (_s(ex),))
         return u"\n".join(LOG)
 

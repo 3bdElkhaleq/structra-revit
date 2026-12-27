@@ -175,8 +175,11 @@ def main():
             total += made
             rows.append([lv.Name, u"{}x{}".format(int(sz[0]), int(sz[1])),
                          str(made), str(skipped), str(failed)])
-    finally:
         _tr.Commit()
+    except Exception:
+        if _tr.HasStarted():
+            _tr.RollBack()
+        raise
 
     LOG.append(u"")
     LOG.append(table(rows, [u"المنسوب", u"المقاس", u"اتعمل", u"اتخطى", u"فشل"]))
